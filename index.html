@@ -84,11 +84,11 @@ input[type="range"].accent-slider{accent-color:var(--accent)}
 const OWNER_EMAIL="ngochaqc454@gmail.com";
 const firebaseConfig={apiKey:"AIzaSyBJORDR2WeIw_rcmBZjybnH-JVFFNbfROo",authDomain:"pearlsealife.firebaseapp.com",projectId:"pearlsealife",storageBucket:"pearlsealife.firebasestorage.app",messagingSenderId:"570661454680",appId:"1:570661454680:web:19b541fe8be9fe7eac5b2d",measurementId:"G-S7B6ZXMGSR"};
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import{getStorage,ref as sRef,uploadBytes,uploadString,getDownloadURL,deleteObject}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 const fbApp=initializeApp(firebaseConfig),fbAuth=getAuth(fbApp),fbDb=getFirestore(fbApp),fbSt=getStorage(fbApp);
-setPersistence(fbAuth,browserLocalPersistence).catch(()=>{});
+const persistenceReadyP=setPersistence(fbAuth,browserLocalPersistence).catch(()=>{});
 if(window.pdfjsLib)window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const SKEY='pearlsealife_site_state_v3',PKEY='pearlsealife_unlocked_7d_v1',PKEY_FOREVER='pearlsealife_unlocked_forever_v1',PCOOKIE='pearlsealife_unlocked',RKEY='pearlsealife_reader_prefs_v1',TKEY='pearlsealife_device_theme_v1',IMGBB_KEY_LS='pearlsealife_imgbb_key_v1',DBN='PearlsealifeMediaDB',DBS='files',COL='pearlseato_stories',SINGLE_DOC_LIMIT=700000,CHUNK_TARGET_BYTES=550000,MAX_CHAP_BYTES=20*1024*1024,LS_INLINE_LIMIT=50000;
 const G_SVG=`<svg class="h-4 w-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.82-.07-1.61-.21-2.37H12v4.49h6.45c-.28 1.49-1.12 2.76-2.39 3.61v3h3.87c2.26-2.08 3.56-5.15 3.56-8.73z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.3v3.11C3.27 21.31 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.29 14.29A7.18 7.18 0 0 1 4.91 12c0-.8.14-1.57.38-2.29V6.6H1.3A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.3 5.4l3.99-3.11z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.27 2.69 1.3 6.6l3.99 3.11c.94-2.84 3.59-4.95 6.71-4.95z"/></svg>`;
@@ -115,6 +115,11 @@ const explainFbErr=e=>{
   if(c==='storage/retry-limit-exceeded'||c==='storage/unknown')return 'Không thể kết nối Firebase Storage (thường do dự án chưa kích hoạt Storage/Blaze hoặc lỗi CORS/mạng). Bạn có thể thêm ImgBB API miễn phí trong Cài đặt → Đám mây & Ảnh.';
   if(c==='auth/unauthorized-domain')return `Tên miền "${location.hostname}" chưa được thêm vào Firebase → Authentication → Paramètres (Settings) → Domaines autorisés (Authorized domains)!`;
   if(c==='auth/operation-not-allowed')return 'Chưa bật đăng nhập Google trong Firebase → Authentication → Mode de connexion (Sign-in method) → Google → Activé!';
+  if(c==='auth/popup-blocked')return 'Trình duyệt đang CHẶN cửa sổ bật lên (Pop-up) đăng nhập Google. Hãy tắt "Chặn cửa sổ bật lên" trong cài đặt trình duyệt, hoặc dùng chế độ đăng nhập Chuyển trang (Redirect), hoặc mở web bằng Safari/Chrome.';
+  if(c==='auth/cancelled-popup-request')return 'Yêu cầu đăng nhập trước đó đã bị hủy do bấm liên tiếp. Vui lòng thử bấm lại một lần nữa.';
+  if(c==='auth/operation-not-supported-in-this-environment')return 'Trình duyệt này không hỗ trợ cửa sổ đăng nhập bật lên (Pop-up). Hãy thử Chuyển trang (Redirect) hoặc mở web bằng Safari/Chrome.';
+  if(c==='auth/web-storage-unsupported')return 'Trình duyệt đang chặn lưu trữ/cookie (thường do chế độ ẩn danh hoặc bảo mật quá chặt), nên không thể giữ phiên đăng nhập.';
+  if(c==='auth/network-request-failed')return 'Lỗi mạng khi kết nối tới máy chủ đăng nhập Google. Vui lòng kiểm tra Wi-Fi/4G và thử lại.';
   if(c==='unavailable')return 'Mất kết nối mạng hoặc máy chủ Firebase tạm gián đoạn.';
   if(c==='resource-exhausted')return 'Dữ liệu vượt giới hạn gói miễn phí Firebase.';
   return m+(c?` (${c})`:'');
@@ -550,18 +555,117 @@ const setUnlock=v=>{
   if(v){lsSet(PKEY_FOREVER,'1');setCookie(PCOOKIE,'1',315360000);lsSet(PKEY,JSON.stringify({unlocked:true,permanent:true}))}
   else{lsDel(PKEY_FOREVER);lsDel(PKEY);setCookie(PCOOKIE,'',0)}
 };
-async function loginGoogle(){
-  try{
-    const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
-    const u=(await signInWithPopup(fbAuth,p)).user;
-    user={uid:u.uid,name:u.displayName||u.email,email:u.email,photoURL:u.photoURL||''};
-    if(!isOwner())editMode=false;
-    await loadCloud();
-    toast(isOwner()?`Xin chào chủ web ${user.name}!`:`Đã liên kết: ${user.name}`,'success');
-    render();
-  }catch(e){
-    if(e?.code!=='auth/popup-closed-by-user')toast('Đăng nhập Google lỗi: '+explainFbErr(e),'error',7500);
+const REDIRECT_FLAG='pearlsealife_pending_redirect_v1',REDIRECT_FAIL_TS='pearlsealife_redirect_fail_ts_v1';
+const setPendingRedirect=()=>{const ts=String(Date.now());lsSet(REDIRECT_FLAG,ts);try{sessionStorage.setItem(REDIRECT_FLAG,ts)}catch{}};
+const clearPendingRedirect=()=>{lsDel(REDIRECT_FLAG);try{sessionStorage.removeItem(REDIRECT_FLAG)}catch{}};
+const hasRecentPendingRedirect=()=>{let ts=Number(lsGet(REDIRECT_FLAG)||'0');if(!ts){try{ts=Number(sessionStorage.getItem(REDIRECT_FLAG)||'0')}catch{}}return ts>0&&(Date.now()-ts)<5*60*1000};
+const isInAppBrowser=()=>/Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|MicroMessenger|BytedanceWebview|TikTok|musical_ly|Threads/i.test(navigator.userAgent||'');
+const isIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isMobileOrTablet=()=>isIOS()||/Android|Mobile|Tablet/i.test(navigator.userAgent||'');
+const makeGoogleProvider=()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p};
+const copyCurrentUrl=()=>{const u=location.href;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(u).then(()=>toast('Đã sao chép đường link web! Hãy dán vào Safari hoặc Chrome.','success')).catch(()=>prompt('Nhấn giữ để sao chép link web:',u))}else prompt('Nhấn giữ để sao chép link web:',u)};
+async function completeLoginSuccess(u){
+  clearPendingRedirect();lsDel(REDIRECT_FAIL_TS);
+  user={uid:u.uid,name:u.displayName||u.email,email:u.email,photoURL:u.photoURL||''};
+  if(!isOwner())editMode=false;
+  await loadCloud();
+  toast(isOwner()?`Xin chào chủ web ${user.name}!`:`Đã liên kết: ${user.name}`,'success');
+  render();
+}
+function openMobileAuthHelpModal(reason='popup-blocked'){
+  const host=location.hostname||'(local)';
+  const ios=isIOS();
+  let title='Không thể đăng nhập Google trên trình duyệt này',intro='',steps='';
+  if(reason==='in-app'){
+    title='Đang mở trong trình duyệt của ứng dụng (Zalo/Facebook/Messenger...)';
+    intro='Google chặn đăng nhập tài khoản bên trong trình duyệt nhúng của các app mạng xã hội để bảo mật (dễ gây lỗi auth/popup-blocked hoặc disallowed_useragent).';
+    steps=`<ol class="list-decimal pl-5 space-y-1.5">
+      <li>Bấm vào biểu tượng <strong>⋯</strong> hoặc <strong>mũi tên chia sẻ</strong> ở góc màn hình.</li>
+      <li>Chọn <strong>Mở bằng Safari</strong> (iPhone/iPad) hoặc <strong>Mở bằng Chrome</strong> (Android).</li>
+      <li>Hoặc bấm nút <strong>Sao chép link</strong> bên dưới rồi tự dán vào Safari / Chrome.</li>
+    </ol>`;
+  }else if(reason==='redirect-lost'){
+    title='Trình duyệt đã chặn lưu phiên đăng nhập chéo tên miền';
+    intro=`Web đang chạy ở <strong>${esc(host)}</strong> nhưng hệ thống xác thực Google nằm ở <strong>${esc(firebaseConfig.authDomain)}</strong>. Khi chuyển hướng (Redirect), ${ios?'Safari iPhone/iPad':'trình duyệt di động'} mặc định chặn cookie/bộ nhớ chéo tên miền nên sau khi quay về vẫn chưa đăng nhập được.`;
+    steps=ios
+      ?`<ol class="list-decimal pl-5 space-y-1.5">
+          <li><strong>Cách nhanh nhất (dùng Pop-up):</strong> Vào <strong>Cài đặt (Settings)</strong> → <strong>Ứng dụng → Safari</strong> (iOS 18+) hoặc <strong>Cài đặt → Safari</strong> (iOS 17 trở xuống) → <strong>TẮT "Chặn cửa sổ bật lên" (Block Pop-ups)</strong>.</li>
+          <li>Quay lại web, tải lại trang rồi bấm <strong>Thử đăng nhập Pop-up</strong> bên dưới.</li>
+          <li><em>Hoặc</em> nếu muốn dùng Redirect trên Safari: tạm tắt <strong>Ngăn chặn theo dõi chéo trang web</strong> (Prevent Cross-Site Tracking), hoặc chuyển sang dùng <strong>Google Chrome</strong>.</li>
+        </ol>`
+      :`<ol class="list-decimal pl-5 space-y-1.5">
+          <li>Trong Chrome trên điện thoại: bấm <strong>⋮ → Cài đặt → Cài đặt trang web → Cửa sổ bật lên và liên kết chuyển hướng</strong> → chọn <strong>Cho phép</strong> (hoặc cho phép riêng cho <strong>${esc(host)}</strong>).</li>
+          <li>Đảm bảo bạn <strong>không mở chế độ Ẩn danh</strong> và không chặn cookie của bên thứ ba đối với Google.</li>
+          <li>Quay lại web và bấm <strong>Thử đăng nhập Pop-up</strong> bên dưới.</li>
+        </ol>`;
+  }else{
+    title='Trình duyệt đang chặn cửa sổ đăng nhập Google (auth/popup-blocked)';
+    intro='Bạn có thể thử chuyển sang chế độ <strong>Chuyển trang (Redirect)</strong> hoặc bật cho phép cửa sổ bật lên trên trình duyệt để đăng nhập như trên laptop.';
+    steps=ios
+      ?`<ol class="list-decimal pl-5 space-y-1.5">
+          <li><strong>Trên iPhone/iPad (Safari):</strong> Vào <strong>Cài đặt → Ứng dụng → Safari</strong> (iOS 18+) hoặc <strong>Cài đặt → Safari</strong> (iOS 17 trở xuống) → <strong>TẮT "Chặn cửa sổ bật lên"</strong>.</li>
+          <li>Sau đó tải lại trang web này và bấm <strong>Thử đăng nhập Pop-up</strong>.</li>
+          <li>Hoặc bấm nút <strong>Đăng nhập Chuyển trang (Redirect)</strong> bên dưới để không cần mở cửa sổ mới.</li>
+        </ol>`
+      :`<ol class="list-decimal pl-5 space-y-1.5">
+          <li>Bấm nút <strong>Đăng nhập Chuyển trang (Redirect)</strong> bên dưới để mở trang Google ngay trên tab hiện tại.</li>
+          <li>Hoặc trong trình duyệt: <strong>Cài đặt → Cài đặt trang web → Cửa sổ bật lên và liên kết chuyển hướng → Cho phép</strong>, rồi bấm <strong>Thử đăng nhập Pop-up</strong>.</li>
+        </ol>`;
   }
+  openModal(`<div class="space-y-4">
+    <div class="flex items-start justify-between gap-2">
+      <h3 class="text-base sm:text-lg font-extrabold">${title}</h3>
+      <button type="button" id="maClose" class="btn-outline rounded-full p-2 shrink-0"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+    <p class="text-xs sm:text-sm font-medium leading-relaxed" style="color:var(--text-muted)">${intro}</p>
+    <div class="rounded-2xl border p-3.5 text-xs leading-relaxed" style="border-color:var(--border-soft);background:var(--bg-page)">${steps}</div>
+    <div class="flex flex-col sm:flex-row flex-wrap gap-2 pt-1">
+      ${reason==='in-app'
+        ?`<button type="button" id="maCopy" class="btn-accent flex-1 rounded-full px-4 py-2.5 text-xs font-bold">Sao chép link để mở Safari/Chrome</button>
+          <button type="button" id="maRedir" class="btn-outline rounded-full px-4 py-2.5 text-xs font-bold">Vẫn thử Chuyển trang</button>
+          <button type="button" id="maPopup" class="btn-outline rounded-full px-4 py-2.5 text-xs font-bold">Vẫn thử Pop-up</button>`
+        :`<button type="button" id="maPopup" class="btn-accent flex-1 rounded-full px-4 py-2.5 text-xs font-bold">Thử đăng nhập Pop-up</button>
+          <button type="button" id="maRedir" class="btn-dark flex-1 rounded-full px-4 py-2.5 text-xs font-bold">Đăng nhập Chuyển trang (Redirect)</button>
+          <button type="button" id="maCopy" class="btn-outline rounded-full px-4 py-2.5 text-xs font-bold">Sao chép link</button>`}
+    </div>
+  </div>`,'max-w-lg');
+  $('maClose').onclick=closeModal;
+  if($('maCopy'))$('maCopy').onclick=copyCurrentUrl;
+  $('maPopup').onclick=()=>{closeModal();loginGoogle('force-popup')};
+  $('maRedir').onclick=()=>{closeModal();loginGoogle('force-redirect')};
+}
+async function startRedirectLogin(){
+  try{
+    setPendingRedirect();
+    toast('Đang chuyển sang trang đăng nhập Google...','info',4000);
+    await signInWithRedirect(fbAuth,makeGoogleProvider());
+  }catch(e){
+    clearPendingRedirect();
+    toast('Không thể chuyển hướng đăng nhập Google: '+explainFbErr(e),'error',8000);
+    openMobileAuthHelpModal('popup-blocked');
+  }
+}
+function loginGoogle(mode='auto'){
+  const m=typeof mode==='string'?mode:'auto';
+  if(m==='auto'&&isInAppBrowser()){openMobileAuthHelpModal('in-app');return Promise.resolve()}
+  if(m==='force-redirect')return startRedirectLogin();
+  return signInWithPopup(fbAuth,makeGoogleProvider()).then(res=>{
+    if(res?.user)return completeLoginSuccess(res.user);
+  }).catch(e=>{
+    const code=e?.code||'';
+    if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request')return;
+    if(code==='auth/popup-blocked'||code==='auth/operation-not-supported-in-this-environment'){
+      const recentFail=Number(lsGet(REDIRECT_FAIL_TS)||'0');
+      const redirectAlreadyFailed=recentFail>0&&(Date.now()-recentFail)<10*60*1000;
+      if(m==='auto'&&!redirectAlreadyFailed){
+        toast('Trình duyệt chặn Pop-up — đang chuyển sang trang đăng nhập Google...','info',3500);
+        return startRedirectLogin();
+      }
+      openMobileAuthHelpModal('popup-blocked');
+      return;
+    }
+    toast('Đăng nhập Google lỗi: '+explainFbErr(e),'error',7500);
+  });
 }
 const needAuth=a=>user?true:(toast(`Vui lòng liên kết Google để ${a}.`),loginGoogle(),false);
 // Safe Modal (prevents accidental closing when drag-selecting text while renaming/writing!)
@@ -658,7 +762,7 @@ function render(){
     $('sInp').oninput=e=>{qSearch=e.target.value;renderCatalogGrid()};$('gSel').onchange=e=>{qGenre=e.target.value;renderCatalogGrid()};$('sSort').onchange=e=>{qSort=e.target.value;renderCatalogGrid()};
     renderCatalogGrid();
   }else if(tab==='favorites'){
-    if(!user){main.innerHTML=`<section class="surface-card rounded-3xl px-6 py-14 text-center"><h2 class="text-lg font-extrabold">Liên kết tài khoản Google để xem tủ truyện cá nhân</h2><p class="mt-2 text-sm font-medium" style="color:var(--text-muted)">Danh sách yêu thích sẽ được lưu riêng theo tài khoản Google của bạn.</p><button id="fLog" class="btn-accent mt-5 rounded-full px-5 py-2.5 text-xs font-bold">Liên kết với tài khoản Google</button></section>`;$('fLog').onclick=loginGoogle;return}
+    if(!user){main.innerHTML=`<section class="surface-card rounded-3xl px-6 py-14 text-center"><h2 class="text-lg font-extrabold">Liên kết tài khoản Google để xem tủ truyện cá nhân</h2><p class="mt-2 text-sm font-medium" style="color:var(--text-muted)">Danh sách yêu thích sẽ được lưu riêng theo tài khoản Google của bạn.</p><button id="fLog" class="btn-accent mt-5 rounded-full px-5 py-2.5 text-xs font-bold">Liên kết với tài khoản Google</button></section>`;$('fLog').onclick=()=>loginGoogle();return}
     const fl=state.stories.filter(s=>myFavs().includes(s.id));
     main.innerHTML=`<h1 class="mb-4 text-2xl font-extrabold">Tủ truyện cá nhân (${fl.length})</h1>${fl.length?`<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${fl.map(storyCard).join('')}</div>`:`<div class="surface-card rounded-3xl p-12 text-center text-sm font-medium" style="color:var(--text-muted)">Tủ truyện của bạn đang trống. Bấm trái tim trên truyện để lưu!</div>`}`;bindCards(main);
   }else if(tab==='latest'){
@@ -1150,6 +1254,8 @@ ${diagLog?`<div class="mt-2 rounded-xl border bg-white p-3 whitespace-pre-wrap l
         const lines=[];
         lines.push(`• Tài khoản: ${user?.email||'Chưa đăng nhập'} (${isOwner()?'ĐÚNG chủ web':'KHÔNG phải chủ web'})`);
         lines.push(`• Tên miền đang chạy: ${location.hostname||'(local/sandbox)'}`);
+        lines.push(`• Môi trường trình duyệt: ${isInAppBrowser()?'⚠ Trình duyệt trong app (Zalo/FB/Messenger...) — Google chặn đăng nhập!':isMobileOrTablet()?(isIOS()?'Thiết bị iOS/iPadOS':'Thiết bị di động Android/khác'):'Máy tính / Laptop'}`);
+        if(location.hostname&&location.hostname!==firebaseConfig.authDomain&&!/\.web\.app$|\.firebaseapp\.com$/i.test(location.hostname))lines.push(`ℹ Tên miền khác authDomain (${firebaseConfig.authDomain}): nhớ thêm "${location.hostname}" vào Authorized domains trên Firebase; trên Safari iPhone/iPad nên tắt "Chặn cửa sổ bật lên" để Pop-up ổn định nhất.`);
         try{await setDoc(doc(fbDb,'pearlseato','_healthcheck'),{ok:true,at:new Date().toISOString()});lines.push('✅ Firestore (lưu truyện/chap/chữ): GHI THÀNH CÔNG — vĩnh viễn!')}
         catch(e){lines.push('❌ Firestore LỖI: '+explainFbErr(e))}
         try{const cr=doc(fbDb,COL,'_diag','chapters','_diag','chunks','_ping');await setDoc(cr,{idx:0,version:'ping',data:'ok'});await deleteDoc(cr);lines.push('✅ Chia mảnh chap dài (tới 20 MB/chap): ĐÃ SẴN SÀNG!')}
@@ -1187,7 +1293,7 @@ ${diagLog?`<div class="mt-2 rounded-xl border bg-white p-3 whitespace-pre-wrap l
   };
   draw();
 }
-function openAccountModal(){if(!user)return loginGoogle();openModal(`<div class="space-y-4 text-center"><div class="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2" style="border-color:var(--accent)">${user.photoURL?`<img src="${esc(user.photoURL)}" class="h-full w-full object-cover"/>`:`<span class="text-2xl font-extrabold">${esc((user.name||'G')[0].toUpperCase())}</span>`}</div><div><h3 class="text-lg font-extrabold">${esc(user.name)}</h3><p class="text-xs font-medium" style="color:var(--text-muted)">${esc(user.email)}</p>${isOwner()?'<span class="mt-2 inline-block rounded-full px-3 py-1 text-[11px] font-extrabold text-white" style="background:var(--accent)">Chủ web PEARLSEAlife</span>':''}</div><div class="flex justify-center gap-2 pt-2"><button id="acC" class="btn-outline rounded-full px-4 py-2 text-xs">Đóng</button><button id="acO" class="rounded-full bg-rose-700 px-4 py-2 text-xs font-bold text-white">Đăng xuất</button></div></div>`,'max-w-sm');$('acC').onclick=closeModal;$('acO').onclick=async()=>{await signOut(fbAuth);user=null;editMode=false;closeModal();toast('Đã đăng xuất.');render()}}
+function openAccountModal(){if(!user)return loginGoogle();openModal(`<div class="space-y-4 text-center"><div class="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2" style="border-color:var(--accent)">${user.photoURL?`<img src="${esc(user.photoURL)}" class="h-full w-full object-cover"/>`:`<span class="text-2xl font-extrabold">${esc((user.name||'G')[0].toUpperCase())}</span>`}</div><div><h3 class="text-lg font-extrabold">${esc(user.name)}</h3><p class="text-xs font-medium" style="color:var(--text-muted)">${esc(user.email)}</p>${isOwner()?'<span class="mt-2 inline-block rounded-full px-3 py-1 text-[11px] font-extrabold text-white" style="background:var(--accent)">Chủ web PEARLSEAlife</span>':''}</div><div class="flex justify-center gap-2 pt-2"><button id="acC" class="btn-outline rounded-full px-4 py-2 text-xs">Đóng</button><button id="acO" class="rounded-full bg-rose-700 px-4 py-2 text-xs font-bold text-white">Đăng xuất</button></div></div>`,'max-w-sm');$('acC').onclick=closeModal;$('acO').onclick=async()=>{clearPendingRedirect();await signOut(fbAuth);user=null;editMode=false;closeModal();toast('Đã đăng xuất.');render()}}
 function initEvents(){
   $('togglePassVisBtn').onclick=()=>{const i=$('passInput');i.type=i.type==='password'?'text':'password'};
   $('passGateForm').onsubmit=e=>{e.preventDefault();if($('passInput').value===state.site.password){setUnlock(true);$('passError').classList.add('hidden');$('passGate').classList.add('hidden');$('appShell').classList.remove('hidden');toast('Đã mở khóa vĩnh viễn trên thiết bị này!','success');render()}else{$('passError').textContent='Mật khẩu không đúng. Vui lòng thử lại!';$('passError').classList.remove('hidden')}};
@@ -1213,14 +1319,40 @@ async function boot(){
   if(unlocked()){$('passGate').classList.add('hidden');$('appShell').classList.remove('hidden')}else{$('passGate').classList.remove('hidden');$('appShell').classList.add('hidden')}
   icons();render();
   await restoreUnsyncedDrafts();
-  let firstAuth=true;
+  const hadPendingRedirect=hasRecentPendingRedirect();
+  let redirectHandled=false,firstAuth=true;
+  try{
+    await persistenceReadyP;
+    const r=await getRedirectResult(fbAuth);
+    if(r?.user){
+      redirectHandled=true;
+      await completeLoginSuccess(r.user);
+    }
+  }catch(e){
+    redirectHandled=true;
+    clearPendingRedirect();
+    console.warn('getRedirectResult error:',e);
+    if(e?.code!=='auth/popup-closed-by-user'&&e?.code!=='auth/cancelled-popup-request'){
+      toast('Đăng nhập Google lỗi: '+explainFbErr(e),'error',8500);
+    }
+  }
   onAuthStateChanged(fbAuth,async u=>{
     user=u?{uid:u.uid,name:u.displayName||u.email,email:u.email,photoURL:u.photoURL||''}:null;
-    if(!u)editMode=false;
+    if(u){clearPendingRedirect();lsDel(REDIRECT_FAIL_TS)}
+    else editMode=false;
     firstAuth=false;
     await loadCloud();
     render();
   });
+  if(hadPendingRedirect&&!redirectHandled&&!fbAuth.currentUser){
+    setTimeout(()=>{
+      if(!user&&!fbAuth.currentUser){
+        clearPendingRedirect();
+        lsSet(REDIRECT_FAIL_TS,String(Date.now()));
+        openMobileAuthHelpModal('redirect-lost');
+      }
+    },2200);
+  }
   setTimeout(()=>{if(firstAuth)loadCloud().then(render)},800);
 }
 boot();
