@@ -85,12 +85,12 @@ const OWNER_EMAIL="ngochaqc454@gmail.com";
 const firebaseConfig={apiKey:"AIzaSyBJORDR2WeIw_rcmBZjybnH-JVFFNbfROo",authDomain:"pearlsealife.firebaseapp.com",projectId:"pearlsealife",storageBucket:"pearlsealife.firebasestorage.app",messagingSenderId:"570661454680",appId:"1:570661454680:web:19b541fe8be9fe7eac5b2d",measurementId:"G-S7B6ZXMGSR"};
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,deleteDoc,collection,getDocs}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import{getStorage,ref as sRef,uploadBytes,uploadString,getDownloadURL,deleteObject}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 const fbApp=initializeApp(firebaseConfig),fbAuth=getAuth(fbApp),fbDb=getFirestore(fbApp),fbSt=getStorage(fbApp);
 setPersistence(fbAuth,browserLocalPersistence).catch(()=>{});
 if(window.pdfjsLib)window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-const SKEY='pearlsealife_site_state_v3',PKEY='pearlsealife_unlocked_7d_v1',PKEY_FOREVER='pearlsealife_unlocked_forever_v1',PCOOKIE='pearlsealife_unlocked',RKEY='pearlsealife_reader_prefs_v1',TKEY='pearlsealife_device_theme_v1',IMGBB_KEY_LS='pearlsealife_imgbb_key_v1',DBN='PearlsealifeMediaDB',DBS='files',COL='pearlseato_stories',MAX_DOC_BYTES=950000;
+const SKEY='pearlsealife_site_state_v3',PKEY='pearlsealife_unlocked_7d_v1',PKEY_FOREVER='pearlsealife_unlocked_forever_v1',PCOOKIE='pearlsealife_unlocked',RKEY='pearlsealife_reader_prefs_v1',TKEY='pearlsealife_device_theme_v1',IMGBB_KEY_LS='pearlsealife_imgbb_key_v1',DBN='PearlsealifeMediaDB',DBS='files',COL='pearlseato_stories',SINGLE_DOC_LIMIT=700000,CHUNK_TARGET_BYTES=550000,MAX_CHAP_BYTES=20*1024*1024,LS_INLINE_LIMIT=50000;
 const G_SVG=`<svg class="h-4 w-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.82-.07-1.61-.21-2.37H12v4.49h6.45c-.28 1.49-1.12 2.76-2.39 3.61v3h3.87c2.26-2.08 3.56-5.15 3.56-8.73z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.3v3.11C3.27 21.31 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.29 14.29A7.18 7.18 0 0 1 4.91 12c0-.8.14-1.57.38-2.29V6.6H1.3A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.3 5.4l3.99-3.11z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.27 2.69 1.3 6.6l3.99 3.11c.94-2.84 3.59-4.95 6.71-4.95z"/></svg>`;
 const THEMES=[
 {id:'pink-bw',name:'Hồng - Đen - Trắng',bgPage:'#fff4f8',bgSurface:'#fff',bgSoft:'#fde4ee',bgDark:'#0e0c0f',bgDarkSoft:'#1f1822',textMain:'#0f0d10',textMuted:'#453c43',textOnDark:'#fff',textOnDarkMuted:'#e4dae2',accent:'#d91667',accentHover:'#b00e52',accentBright:'#ff66a8',accentSoft:'#fce2ed',accentText:'#8c0d41',borderSoft:'#eccad8',borderStrong:'#1f1921'},
@@ -109,16 +109,47 @@ const setCookie=(n,v,maxAge=315360000)=>{try{document.cookie=`${n}=${encodeURICo
 // Friendly Firebase error translator
 const explainFbErr=e=>{
   const c=e?.code||'',m=e?.message||String(e||'Lỗi không rõ');
-  if(c==='permission-denied'||/permission[- ]denied/i.test(m))return 'Firebase đang CHẶN quyền đọc/ghi (Rules chưa đúng hoặc hết hạn 30 ngày Test Mode). Vào Cài đặt → Đám mây & Ảnh để dán Rules chuẩn.';
+  if(c==='permission-denied'||/permission[- ]denied/i.test(m))return 'Firebase đang CHẶN quyền đọc/ghi (Règles/Rules chưa đúng, thiếu mục chunks cho chap > 700 KB, hoặc hết hạn 30 ngày Test Mode). Vào Cài đặt → Đám mây & Ảnh để copy Rules mới dán vào Firebase → Firestore Database → Règles → Publier.';
   if(c==='storage/unauthorized')return 'Firebase Storage đang CHẶN quyền tải ảnh/file (chưa sửa Storage Rules).';
   if(c==='storage/bucket-not-found'||c==='storage/object-not-found')return 'Chưa khởi tạo Firebase Storage hoặc sai tên bucket.';
   if(c==='storage/retry-limit-exceeded'||c==='storage/unknown')return 'Không thể kết nối Firebase Storage (thường do dự án chưa kích hoạt Storage/Blaze hoặc lỗi CORS/mạng). Bạn có thể thêm ImgBB API miễn phí trong Cài đặt → Đám mây & Ảnh.';
-  if(c==='auth/unauthorized-domain')return `Tên miền "${location.hostname}" chưa được thêm vào Firebase → Authentication → Settings → Authorized domains!`;
+  if(c==='auth/unauthorized-domain')return `Tên miền "${location.hostname}" chưa được thêm vào Firebase → Authentication → Paramètres (Settings) → Domaines autorisés (Authorized domains)!`;
+  if(c==='auth/operation-not-allowed')return 'Chưa bật đăng nhập Google trong Firebase → Authentication → Mode de connexion (Sign-in method) → Google → Activé!';
   if(c==='unavailable')return 'Mất kết nối mạng hoặc máy chủ Firebase tạm gián đoạn.';
   if(c==='resource-exhausted')return 'Dữ liệu vượt giới hạn gói miễn phí Firebase.';
   return m+(c?` (${c})`:'');
 };
-const byteLen=o=>new TextEncoder().encode(JSON.stringify(o)).length;
+const utf8Enc=new TextEncoder();
+const utf8Len=s=>utf8Enc.encode(String(s||'')).length;
+const byteLen=o=>utf8Len(JSON.stringify(o));
+const fmtBytes=b=>{b=Number(b)||0;if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(2)+' MB'};
+const getChunkField=ch=>{if(!ch)return null;if(!ch.type||ch.type==='text')return'contentHtml';if(ch.type==='docx')return'docxHtml';if(ch.type==='file'&&(ch.fileKind==='text'||ch.fileKind==='html'))return'fileText';return null};
+const hasLocalMediaChap=c=>Boolean(c&&(c.pdfMediaId||c.docxMediaId||c.fileMediaId||(Array.isArray(c.imageIds)&&c.imageIds.length)));
+const hasLocalMediaStory=s=>Boolean(s&&(s.coverDataId||(s.chapters||[]).some(hasLocalMediaChap)));
+const hasInlineDataImg=s=>/src=["']data:image\//i.test(String(s||''));
+function splitTextChunks(str,maxBytes=CHUNK_TARGET_BYTES){
+  str=String(str||'');if(!str)return[];
+  const chunks=[];let pos=0,n=str.length;
+  while(pos<n){
+    let hi=Math.min(n,pos+maxBytes);
+    if(hi<n&&hi>pos+1){const cc=str.charCodeAt(hi-1);if(cc>=0xD800&&cc<=0xDBFF)hi--}
+    let part=str.slice(pos,hi);
+    if(byteLen(part)>maxBytes){
+      let lo=pos+1,r=hi;
+      while(lo<r){
+        const mid=(lo+r+1)>>1;
+        if(byteLen(str.slice(pos,mid))<=maxBytes)lo=mid;
+        else r=mid-1;
+      }
+      hi=lo;
+      if(hi<n&&hi>pos+1){const cc2=str.charCodeAt(hi-1);if(cc2>=0xD800&&cc2<=0xDBFF)hi--}
+      part=str.slice(pos,hi);
+    }
+    chunks.push(part);
+    pos=hi;
+  }
+  return chunks;
+}
 // IndexedDB local backup only (NOT permanent across Google Sites reloads!)
 const memFiles=new Map();let dbP=null;
 const getDB=()=>dbP||(dbP=new Promise(r=>{try{if(!window.indexedDB)return r(null);const q=indexedDB.open(DBN,1);q.onupgradeneeded=e=>{if(!e.target.result.objectStoreNames.contains(DBS))e.target.result.createObjectStore(DBS)};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}}));
@@ -180,9 +211,45 @@ const myFavs=()=>{const k=uKey();return k&&Array.isArray(state.favoritesByUser?.
 const setMyFavs=l=>{const k=uKey();if(k){state.favoritesByUser||={};state.favoritesByUser[k]=l}};
 const getStory=id=>state.stories.find(s=>s.id===id)||null,getChap=(s,id)=>(s?.chapters||[]).find(c=>c.id===id)||null;
 const loadLocal=()=>{try{const p=JSON.parse(lsGet(SKEY)||'null');if(!p)return;const d=defState();state={...d,...p,site:{...d.site,...(p.site||{})},customPages:{...d.customPages,...(p.customPages||{})},navItems:Array.isArray(p.navItems)&&p.navItems.length?p.navItems:d.navItems,stories:Array.isArray(p.stories)?p.stories:[],genres:Array.isArray(p.genres)?p.genres:[],favoritesByUser:p.favoritesByUser||{}}}catch{state=defState()}};
-const saveLocal=()=>{try{lsSet(SKEY,JSON.stringify(state))}catch{}};
+const saveUnsyncedDraft=async ch=>{if(!ch?.id)return;try{await saveMedia('unsynced_ch_'+ch.id,JSON.stringify(ch))}catch{}};
+const delUnsyncedDraft=async id=>{if(!id)return;try{await delMedia('unsynced_ch_'+id)}catch{}};
+const restoreUnsyncedDrafts=async()=>{
+  let restored=0;
+  for(const s of state.stories){
+    for(let i=0;i<(s.chapters||[]).length;i++){
+      const c=s.chapters[i];
+      if(c._unsynced&&c._draftInIDB){
+        const raw=await loadMedia('unsynced_ch_'+c.id);
+        if(raw){try{const full=JSON.parse(raw);delete full._draftInIDB;s.chapters[i]={...full,_unsynced:true,_loaded:true};restored++}catch{}}
+      }
+    }
+  }
+  return restored;
+};
+const buildLightState=()=>{
+  const stories=(state.stories||[]).map(s=>({
+    ...s,
+    chapters:(s.chapters||[]).map(c=>{
+      const cc={...c};
+      delete cc._loaded;
+      if(cc._unsynced){
+        const f=getChunkField(cc);
+        if(f&&utf8Len(cc[f])>LS_INLINE_LIMIT){cc[f]='';cc._draftInIDB=true}
+        return cc;
+      }
+      for(const f of['contentHtml','content','docxHtml','fileText']){
+        if(typeof cc[f]==='string'&&utf8Len(cc[f])>LS_INLINE_LIMIT){cc[f]='';cc._needsFetch=true}
+      }
+      return cc;
+    })
+  }));
+  return{...state,stories};
+};
+const saveLocal=()=>{try{lsSet(SKEY,JSON.stringify(buildLightState()))}catch{}};
 const isChapOnCloud=c=>{
   if(!c||c._unsynced)return false;
+  if(c.isChunked&&c.chunkCount>0)return true;
+  if(c._needsFetch)return true;
   if(c.type==='images')return Boolean(c.imageUrls?.length&&!(c.imageIds?.length));
   if(c.type==='pdf')return Boolean(c.pdfUrl);
   if(c.type==='docx')return Boolean(c.docxHtml);
@@ -197,7 +264,8 @@ function updateCloudUI(){
   const o=isOwner();
   btn.className=`${o?'flex':'hidden'} items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer`;
   const unsyncedCount=state.stories.filter(s=>s._unsynced||(s.chapters||[]).some(c=>c._unsynced)).length;
-  if(cloudState==='ok'&&!unsyncedCount){
+  const localMediaCount=state.stories.filter(hasLocalMediaStory).length;
+  if(cloudState==='ok'&&!unsyncedCount&&!localMediaCount){
     btn.style.cssText='background:#0f766e;border-color:rgba(255,255,255,.25)';
     txt.textContent=`☁️ Đã đồng bộ (${state.stories.length})`;
     bn.classList.add('hidden');
@@ -205,7 +273,14 @@ function updateCloudUI(){
     btn.style.cssText='background:#be123c;border-color:#fda4af';
     txt.textContent=unsyncedCount?`⚠ ${unsyncedCount} chưa lên mây`:'⚠ Lỗi đám mây';
     if(o&&!cloudBannerDismissed){
-      bt.textContent=unsyncedCount?`Cảnh báo: Có ${unsyncedCount} truyện/chap CHƯA lưu lên đám mây Google (đóng web có thể mất!).`:`Lỗi đám mây: ${cloudError}`;
+      bt.textContent=unsyncedCount?`Cảnh báo: Có ${unsyncedCount} truyện/chap CHƯA lưu lên đám mây Google (đóng web/đổi máy có thể mất!).`:`Lỗi đám mây: ${cloudError}`;
+      bn.classList.remove('hidden');
+    }else bn.classList.add('hidden');
+  }else if(cloudState==='ok'&&localMediaCount){
+    btn.style.cssText='background:#b45309;border-color:#fde68a';
+    txt.textContent=`⚠ ${localMediaCount} ảnh/file cục bộ`;
+    if(o&&!cloudBannerDismissed){
+      bt.textContent=`Lưu ý: Chữ đã lên mây, nhưng có ${localMediaCount} truyện đang chứa ảnh/file PDF chỉ lưu tạm trên máy này (xóa cache hoặc đổi máy sẽ mất ảnh). Vào Cài đặt → Đám mây & Ảnh để bật Storage/ImgBB hoặc dùng link Google Drive.`;
       bn.classList.remove('hidden');
     }else bn.classList.add('hidden');
   }else{
@@ -221,7 +296,12 @@ async function loadCloud(){
     try{
       const localUnsyncedStories=state.stories.filter(s=>s._unsynced);
       const localUnsyncedChaps=new Map();
-      state.stories.forEach(s=>{const u=(s.chapters||[]).filter(c=>c._unsynced);if(u.length)localUnsyncedChaps.set(s.id,u)});
+      const loadedChapCache=new Map();
+      state.stories.forEach(s=>{
+        const u=(s.chapters||[]).filter(c=>c._unsynced);
+        if(u.length)localUnsyncedChaps.set(s.id,u);
+        (s.chapters||[]).forEach(c=>{if(c._loaded&&c.isChunked&&!c._unsynced){const f=getChunkField(c);if(f&&c[f])loadedChapCache.set(`${s.id}_${c.id}_${c.chunkVersion||''}`,c[f])}});
+      });
       let legacyStories=[];
       let readOk=false;
       const snap=await getDoc(doc(fbDb,'pearlseato','siteData'));
@@ -235,15 +315,31 @@ async function loadCloud(){
       const map=new Map(legacyStories.map(s=>[s.id,s]));
       for(const d of stSnap.docs){
         const sd=d.data(),chSnap=await getDocs(collection(fbDb,COL,d.id,'chapters'));
-        const chs=chSnap.docs.map(c=>({...c.data(),_unsynced:false})).sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0));
-        // Merge any unsynced local chapters belonging to this story so they are never wiped!
+        const chs=chSnap.docs.map(c=>{
+          const cd={...c.data(),_unsynced:false};
+          const f=getChunkField(cd);
+          if(cd.isChunked&&cd.chunkCount>0&&f){
+            const ck=`${d.id}_${cd.id}_${cd.chunkVersion||''}`;
+            if(loadedChapCache.has(ck)){cd[f]=loadedChapCache.get(ck);cd._loaded=true}
+            else cd._loaded=false;
+          }else{cd._loaded=true}
+          return cd;
+        }).sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0));
+        // Merge any unsynced local chapters (both new AND edited!) so they are never silently wiped!
         const uChs=localUnsyncedChaps.get(d.id)||[];
         const chMap=new Map(chs.map(c=>[c.id,c]));
-        uChs.forEach(uc=>{if(!chMap.has(uc.id))chMap.set(uc.id,uc)});
+        uChs.forEach(uc=>chMap.set(uc.id,uc));
         map.set(d.id,{...sd,id:d.id,_unsynced:false,chapters:Array.from(chMap.values()).sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0))});
       }
-      // Keep unsynced local-only stories intact until synced or deleted
-      localUnsyncedStories.forEach(us=>{if(!map.has(us.id))map.set(us.id,us)});
+      // Keep unsynced local stories (both new AND edited metadata!) intact until synced or deleted
+      localUnsyncedStories.forEach(us=>{
+        if(map.has(us.id)){
+          const cloudSt=map.get(us.id);
+          const mergedChMap=new Map((cloudSt.chapters||[]).map(c=>[c.id,c]));
+          (us.chapters||[]).forEach(uc=>{if(uc._unsynced||!mergedChMap.has(uc.id))mergedChMap.set(uc.id,uc)});
+          map.set(us.id,{...us,chapters:Array.from(mergedChMap.values()).sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0))});
+        }else map.set(us.id,us);
+      });
       if(readOk){
         state.stories=Array.from(map.values());
         if(!THEMES.some(t=>t.id===state.site.themeId))state.site.themeId='pink-bw';
@@ -269,7 +365,72 @@ async function loadCloud(){
 }
 // Save helpers: NEVER swallow errors silently, return {ok, error}!
 const stripNull=o=>JSON.parse(JSON.stringify(o));
-const cleanForCloud=o=>{const c=stripNull(o);delete c._unsynced;return c};
+const cleanForCloud=o=>{const c=stripNull(o);delete c._unsynced;delete c._loaded;delete c._needsFetch;delete c._draftInIDB;return c};
+const chapLoadPromises=new Map();
+async function ensureChapLoaded(sid,ch){
+  if(!ch)return false;
+  if(ch._unsynced)return true;
+  const field=getChunkField(ch);
+  if(ch.isChunked&&ch.chunkCount>0&&field&&!ch._loaded){
+    const key=`${sid}_${ch.id}_${ch.chunkVersion||'v0'}`;
+    if(chapLoadPromises.has(key))return chapLoadPromises.get(key);
+    const p=(async()=>{
+      try{
+        const snap=await getDocs(collection(fbDb,COL,sid,'chapters',ch.id,'chunks'));
+        const ver=ch.chunkVersion||null;
+        const rows=snap.docs.map(d=>d.data()).filter(x=>!ver||x.version===ver).sort((a,b)=>(a.idx||0)-(b.idx||0));
+        if(!rows.length)throw new Error('Không tìm thấy các mảnh dữ liệu của chap trên Firestore.');
+        ch[field]=rows.map(r=>r.data||'').join('');
+        ch._loaded=true;delete ch._needsFetch;
+        return true;
+      }catch(e){
+        console.warn('ensureChapLoaded chunks:',e);
+        toast('Lỗi tải nội dung chap đầy đủ: '+explainFbErr(e),'error',7000);
+        return false;
+      }finally{chapLoadPromises.delete(key)}
+    })();
+    chapLoadPromises.set(key,p);
+    return p;
+  }
+  if(ch._needsFetch){
+    try{
+      const d=await getDoc(doc(fbDb,COL,sid,'chapters',ch.id));
+      if(d.exists()){
+        const data=d.data();
+        if(data.isChunked&&data.chunkCount>0){
+          Object.assign(ch,data,{_unsynced:false,_loaded:false});
+          delete ch._needsFetch;
+          return await ensureChapLoaded(sid,ch);
+        }
+        Object.assign(ch,data,{_unsynced:false,_loaded:true});
+        delete ch._needsFetch;
+      }
+      return true;
+    }catch(e){
+      toast('Lỗi nạp chap từ đám mây: '+explainFbErr(e),'error',6500);
+      return false;
+    }
+  }
+  ch._loaded=true;
+  return true;
+}
+async function deleteChapChunks(sid,chId,keepVersion=null){
+  try{
+    const snap=await getDocs(collection(fbDb,COL,sid,'chapters',chId,'chunks'));
+    for(const d of snap.docs){
+      const x=d.data();
+      if(keepVersion&&x.version===keepVersion)continue;
+      await deleteDoc(d.ref);
+    }
+  }catch(e){console.warn('deleteChapChunks skip:',e)}
+}
+async function deleteChapChunksByVer(sid,chId,ver){
+  if(!ver)return;
+  try{
+    const snap=await getDocs(collection(fbDb,COL,sid,'chapters',chId,'chunks'));
+    for(const d of snap.docs){if(d.data().version===ver)await deleteDoc(d.ref)}
+  }catch{}
+}
 async function saveSiteMeta(){
   saveLocal();if(!isOwner())return{ok:false,error:'Bạn chưa đăng nhập bằng email chủ web.'};
   try{
@@ -291,20 +452,77 @@ async function saveStoryDoc(s){
     const msg=explainFbErr(e);setCloudStatus('error',msg);toast('CHƯA lưu được lên đám mây! '+msg,'error',7500);return{ok:false,error:msg};
   }
 }
-async function saveChapDoc(sid,ch,allowReader=false){
-  if(!allowReader&&!isOwner()){ch._unsynced=true;saveLocal();return{ok:false,error:'Bạn chưa đăng nhập chủ web.'}}
-  const payload=cleanForCloud(ch);
-  const bytes=byteLen(payload);
-  if(bytes>MAX_DOC_BYTES){
-    const msg=`Dung lượng chap quá lớn (${Math.round(bytes/1024)} KB > giới hạn 950 KB của Firestore). Nguyên nhân thường do dán quá nhiều ảnh trực tiếp khi chưa bật kho ảnh đám mây (Firebase Storage / ImgBB). Hãy tách chap hoặc bật kho ảnh đám mây!`;
-    ch._unsynced=true;saveLocal();setCloudStatus('error',msg);return{ok:false,error:msg};
-  }
+async function saveChapComments(sid,ch){
+  saveLocal();
+  if(!user?.uid)return{ok:false,error:'Vui lòng liên kết Google để bình luận.'};
   try{
-    await setDoc(doc(fbDb,COL,sid,'chapters',ch.id),payload,{merge:true});
-    delete ch._unsynced;saveLocal();setCloudStatus('ok');return{ok:true};
+    const now=new Date().toISOString();
+    await updateDoc(doc(fbDb,COL,sid,'chapters',ch.id),{comments:stripNull(ch.comments||[]),updatedAt:now});
+    ch.updatedAt=now;
+    setCloudStatus('ok');return{ok:true};
   }catch(e){
-    ch._unsynced=true;saveLocal();
-    const msg=explainFbErr(e);setCloudStatus('error',msg);toast('CHƯA lưu chap lên đám mây! '+msg,'error',7500);return{ok:false,error:msg};
+    const msg=explainFbErr(e);toast('Lỗi lưu bình luận lên đám mây: '+msg,'error',6500);return{ok:false,error:msg};
+  }
+}
+async function saveChapDoc(sid,ch,onProgress=null){
+  if(!isOwner()){ch._unsynced=true;await saveUnsyncedDraft(ch);saveLocal();return{ok:false,error:'Bạn chưa đăng nhập chủ web.'}}
+  const payload=cleanForCloud(ch);
+  const field=getChunkField(ch);
+  const fullText=field?String(ch[field]||''):'';
+  const totalBytes=field?utf8Len(fullText):byteLen(payload);
+  const docBytes=byteLen(payload);
+  if(field&&totalBytes>MAX_CHAP_BYTES){
+    const msg=`Dung lượng chap quá lớn (${fmtBytes(totalBytes)} > giới hạn bảo vệ ${fmtBytes(MAX_CHAP_BYTES)}/chap). Nếu bạn dán nhiều ảnh trực tiếp trong bài, hãy bật ImgBB miễn phí hoặc tách chap để không nhanh đầy gói miễn phí 1 GB của Firebase!`;
+    ch._unsynced=true;await saveUnsyncedDraft(ch);saveLocal();setCloudStatus('error',msg);return{ok:false,error:msg};
+  }
+  const hadChunks=Boolean(ch.isChunked&&ch.chunkCount>0);
+  if(docBytes<=SINGLE_DOC_LIMIT){
+    payload.isChunked=false;payload.chunkCount=0;payload.chunkVersion='';payload.chunkField='';payload.contentBytes=totalBytes;
+    try{
+      await setDoc(doc(fbDb,COL,sid,'chapters',ch.id),payload,{merge:true});
+      ch.isChunked=false;ch.chunkCount=0;ch.chunkVersion='';ch.chunkField='';ch.contentBytes=totalBytes;ch._loaded=true;
+      delete ch._unsynced;await delUnsyncedDraft(ch.id);
+      if(hadChunks)deleteChapChunks(sid,ch.id);
+      saveLocal();setCloudStatus('ok');return{ok:true,chunked:false,totalBytes};
+    }catch(e){
+      ch._unsynced=true;await saveUnsyncedDraft(ch);saveLocal();
+      const msg=explainFbErr(e);setCloudStatus('error',msg);toast('CHƯA lưu chap lên đám mây! '+msg,'error',7500);return{ok:false,error:msg};
+    }
+  }
+  if(!field){
+    const msg=`Dữ liệu metadata chap quá lớn (${fmtBytes(docBytes)} > 700 KB). Hãy tách bớt danh sách ảnh/link trong chap này.`;
+    ch._unsynced=true;await saveUnsyncedDraft(ch);saveLocal();setCloudStatus('error',msg);return{ok:false,error:msg};
+  }
+  // Atomic versioned chunk upload (supports up to 20 MB per chapter!)
+  const parts=splitTextChunks(fullText,CHUNK_TARGET_BYTES);
+  const newVer=uid('cv');
+  let uploaded=0;
+  try{
+    const BATCH=3;
+    for(let i=0;i<parts.length;i+=BATCH){
+      const group=[];
+      for(let j=i;j<Math.min(i+BATCH,parts.length);j++){
+        const cid=`${newVer}_${String(j).padStart(4,'0')}`;
+        const cp={idx:j,version:newVer,data:parts[j]};
+        if(byteLen(cp)>950000)throw new Error(`Mảnh dữ liệu ${j+1} vượt ngưỡng 950 KB của Firestore.`);
+        group.push(setDoc(doc(fbDb,COL,sid,'chapters',ch.id,'chunks',cid),cp).then(()=>{uploaded++;onProgress?.(uploaded,parts.length)}));
+      }
+      await Promise.all(group);
+    }
+    const mainPayload={...payload,[field]:'',isChunked:true,chunkCount:parts.length,chunkVersion:newVer,chunkField:field,contentBytes:totalBytes};
+    await setDoc(doc(fbDb,COL,sid,'chapters',ch.id),mainPayload,{merge:true});
+    ch.isChunked=true;ch.chunkCount=parts.length;ch.chunkVersion=newVer;ch.chunkField=field;ch.contentBytes=totalBytes;ch._loaded=true;
+    delete ch._unsynced;await delUnsyncedDraft(ch.id);
+    deleteChapChunks(sid,ch.id,newVer);
+    saveLocal();setCloudStatus('ok');return{ok:true,chunked:true,chunkCount:parts.length,totalBytes};
+  }catch(e){
+    deleteChapChunksByVer(sid,ch.id,newVer);
+    ch._unsynced=true;await saveUnsyncedDraft(ch);saveLocal();
+    const rawMsg=explainFbErr(e);
+    const msg=(e?.code==='permission-denied')
+      ?'Chap nặng '+fmtBytes(totalBytes)+' cần tự chia mảnh vào mục "chunks", nhưng Firestore Rules trên Firebase của bạn CHƯA cho phép ghi "chunks"! Vào Cài đặt → Đám mây & Ảnh → Copy Firestore Rules mới → dán vào Firebase → Firestore Database → Règles → Publier.'
+      :rawMsg;
+    setCloudStatus('error',msg);toast('CHƯA lưu chap lên đám mây! '+msg,'error',8500);return{ok:false,error:msg};
   }
 }
 async function delStoryCloud(s){
@@ -314,7 +532,7 @@ async function delStoryCloud(s){
 }
 async function delChapCloud(sid,ch){
   saveLocal();if(!isOwner())return{ok:false,error:'Không có quyền chủ web.'};
-  try{await deleteDoc(doc(fbDb,COL,sid,'chapters',ch.id));for(const p of[ch.pdfPath,ch.docxPath,ch.filePath,...(ch.imagePaths||[])])if(p)await delCloudPath(p);return{ok:true}}
+  try{await deleteChapChunks(sid,ch.id);await deleteDoc(doc(fbDb,COL,sid,'chapters',ch.id));await delUnsyncedDraft(ch.id);for(const p of[ch.pdfPath,ch.docxPath,ch.filePath,...(ch.imagePaths||[])])if(p)await delCloudPath(p);return{ok:true}}
   catch(e){const msg=explainFbErr(e);toast('Lỗi xóa chap trên đám mây: '+msg,'error',6000);return{ok:false,error:msg}}
 }
 const saveShelf=()=>{saveLocal();if(user?.uid)setDoc(doc(fbDb,'users',user.uid,'data','bookshelf'),{storyIds:myFavs(),updatedAt:new Date().toISOString()}).catch(console.warn)};
@@ -418,7 +636,7 @@ function filteredCatalogList(){
 function storyCard(s){
   const fav=myFavs().includes(s.id),cnt=(s.chapters||[]).length,last=cnt?s.chapters[cnt-1]:null,o=isOwner();
   const cov=s.coverUrl?`<img src="${esc(normalizeImgUrl(s.coverUrl))}" class="h-full w-full object-cover" alt="${esc(s.title)}" onerror="this.style.display='none';const f=this.nextElementSibling;if(f){f.classList.remove('hidden');f.classList.add('flex')}"/>`+`<div class="hidden h-full flex-col items-center justify-center gap-1 p-2 text-center" style="color:var(--accent-text)"><i data-lucide="image-off" class="h-8 w-8"></i><span class="text-[10px] font-bold">Ảnh bìa lỗi link</span></div>`:s.coverDataId?`<img data-mid="${esc(s.coverDataId)}" class="h-full w-full object-cover" alt="${esc(s.title)}"/>`:`<div class="flex h-full flex-col items-center justify-center gap-2" style="color:var(--accent-text)"><i data-lucide="image" class="h-10 w-10"></i><span class="text-xs font-semibold">Chưa có ảnh bìa</span></div>`;
-  const syncBadge=o&&s._unsynced?`<span class="absolute top-2.5 left-2.5 rounded-full bg-rose-700 px-2 py-0.5 text-[10px] font-extrabold text-white shadow">⚠ Chưa lên mây</span>`:'';
+  const syncBadge=o&&s._unsynced?`<span class="absolute top-2.5 left-2.5 rounded-full bg-rose-700 px-2 py-0.5 text-[10px] font-extrabold text-white shadow">⚠ Chưa lên mây</span>`:o&&hasLocalMediaStory(s)?`<span class="absolute top-2.5 left-2.5 rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-extrabold text-white shadow">⚠ Ảnh/file chỉ trên máy</span>`:'';
   return`<article class="surface-card group flex flex-col overflow-hidden rounded-3xl transition-transform hover:-translate-y-0.5"><div class="relative aspect-[3/4] cursor-pointer overflow-hidden" data-os="${esc(s.id)}" style="background:var(--bg-soft)">${cov}${syncBadge}<button type="button" data-fav="${esc(s.id)}" class="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-md border border-neutral-200" title="Lưu vào tủ truyện"><i data-lucide="heart" class="h-4 w-4 ${fav?'fill-rose-600 text-rose-600':''}"></i></button><span class="absolute bottom-2.5 left-2.5 rounded-full px-2.5 py-1 text-[10px] font-extrabold text-white" style="background:var(--bg-dark)">${esc(s.status||'Đang ra')}</span></div><div class="flex flex-1 flex-col p-4"><h3 data-os="${esc(s.id)}" class="cursor-pointer line-clamp-2 text-sm font-extrabold hover:underline">${esc(s.title)}</h3><p class="mt-1 text-[11px] font-medium" style="color:var(--text-muted)">${esc(s.author||'Chưa ghi tác giả')} • ${cnt} chap</p><div class="mt-2 flex flex-wrap gap-1">${(s.genres||[]).slice(0,3).map(g=>`<span class="badge-accent rounded-full px-2 py-0.5 text-[10px] font-bold">${esc(g)}</span>`).join('')}</div><div class="mt-auto pt-3 flex items-center justify-between border-t text-[11px] font-medium" style="border-color:var(--border-soft);color:var(--text-muted)"><span class="truncate">${last?'Mới: '+esc(last.title):'Chưa có chap'}</span><button data-os="${esc(s.id)}" class="font-extrabold hover:underline shrink-0 ml-2" style="color:var(--accent-hover)">Mở</button></div></div></article>`;
 }
 function bindCards(c){c.querySelectorAll('[data-os]').forEach(el=>el.onclick=()=>{storyId=el.dataset.os;chapId=null;render();window.scrollTo({top:0,behavior:'smooth'})});c.querySelectorAll('[data-fav]').forEach(el=>el.onclick=e=>{e.stopPropagation();toggleFav(el.dataset.fav)});hydrate(c)}
@@ -464,7 +682,7 @@ function renderStory(main,s){
   main.innerHTML=`<div class="mb-4 flex flex-wrap items-center justify-between gap-2"><button id="backCat" class="btn-outline inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs"><i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> Quay lại mục lục</button>${o?`<div class="flex flex-wrap gap-2"><button id="renameStB" class="btn-outline rounded-full px-4 py-2 text-xs">Đổi tên nhanh</button><button id="editStB" class="btn-outline rounded-full px-4 py-2 text-xs">Sửa truyện</button><button id="delStB" class="rounded-full bg-rose-700 px-4 py-2 text-xs font-bold text-white hover:bg-rose-800">Xóa truyện</button></div>`:''}</div>
 ${o&&s._unsynced?`<div class="mb-4 rounded-2xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-800 flex flex-wrap items-center justify-between gap-2"><span>⚠ Truyện này CHƯA lưu lên đám mây Google! Hãy kiểm tra kết nối và bấm đồng bộ để tránh mất dữ liệu.</span><button id="syncStNow" class="rounded-full bg-rose-700 px-3 py-1 text-white">Đồng bộ ngay</button></div>`:''}
 <section class="surface-card rounded-3xl p-6 sm:p-8 flex flex-col gap-6 md:flex-row"><div class="w-full max-w-[240px] shrink-0 mx-auto md:mx-0"><div class="aspect-[3/4] overflow-hidden rounded-2xl border-2" style="background:var(--bg-soft);border-color:var(--border-soft)">${cov}</div></div><div class="flex-1 space-y-3 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="rounded-full px-3 py-1 text-[11px] font-extrabold text-white" style="background:var(--bg-dark)">${esc(s.status||'Đang ra')}</span>${(s.genres||[]).map(g=>`<span class="badge-accent rounded-full px-2.5 py-1 text-[11px] font-bold">${esc(g)}</span>`).join('')}</div><h1 class="text-2xl font-extrabold sm:text-3xl">${esc(s.title)}</h1><p class="text-sm font-semibold" style="color:var(--text-muted)">Tác giả: <span style="color:var(--text-main)">${esc(s.author||'Chưa rõ')}</span> • ${chs.length} chap</p><p class="whitespace-pre-wrap text-sm leading-relaxed">${esc(s.description||'Chưa có giới thiệu cho truyện này.')}</p><div class="flex flex-wrap gap-2.5 pt-2">${chs.length?`<button id="read1B" class="btn-accent inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-bold"><i data-lucide="book-open" class="h-4 w-4"></i>Đọc từ đầu</button>`:''}<button id="favStB" class="btn-outline inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs"><i data-lucide="heart" class="h-4 w-4 ${fav?'fill-rose-600 text-rose-600':''}"></i>${fav?'Đã lưu tủ truyện':'Lưu vào tủ truyện'}</button>${o?`<button id="addChB" class="btn-dark inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-bold"><i data-lucide="plus" class="h-4 w-4"></i>Đăng chap mới</button>`:''}</div></div></section>
-<section class="surface-card mt-6 rounded-3xl p-6"><div class="mb-4 flex items-center justify-between gap-2"><h2 class="text-lg font-extrabold">Danh sách chap (${chs.length})</h2>${o?`<button id="addChB2" class="btn-accent rounded-full px-4 py-2 text-xs font-bold">+ Thêm chap</button>`:''}</div>${chs.length?`<div class="divide-y" style="border-color:var(--border-soft)">${chs.map((c,i)=>{const tm=cMeta(c.type),cld=isChapOnCloud(c);return`<div class="flex flex-wrap items-center justify-between gap-3 py-3"><button type="button" data-open-ch="${esc(c.id)}" class="flex flex-1 min-w-0 items-center gap-3 text-left group"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold" style="background:var(--accent-soft);color:var(--accent-text)">${i+1}</span><div class="min-w-0"><div class="truncate text-sm font-bold group-hover:underline">${esc(c.title)}</div><div class="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-medium" style="color:var(--text-muted)"><span class="badge-accent inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold"><i data-lucide="${tm.icon}" class="h-3 w-3"></i>${tm.label}</span>${cld?'<span class="text-emerald-700 font-bold">☁️ Đám mây</span>':'<span class="text-rose-700 font-bold">⚠ Chưa lên mây</span>'}<span>${fmt(c.createdAt)}</span>${c.comments?.length?`<span>${c.comments.length} bình luận</span>`:''}</div></div></button><div class="flex items-center gap-2 shrink-0"><button type="button" data-open-ch="${esc(c.id)}" class="btn-outline rounded-full px-3.5 py-1.5 text-xs">Đọc</button>${o?`<button type="button" data-edit-ch="${esc(c.id)}" class="btn-outline rounded-full px-3 py-1.5 text-xs">Sửa</button><button type="button" data-del-ch="${esc(c.id)}" class="rounded-full border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100">Xóa</button>`:''}</div></div>`}).join('')}</div>`:`<div class="rounded-2xl border-2 border-dashed p-10 text-center text-sm font-medium" style="border-color:var(--border-soft);color:var(--text-muted)">Truyện chưa có chap nào.${o?' Bấm "Đăng chap mới" để bắt đầu!':''}</div>`}</section>`;
+<section class="surface-card mt-6 rounded-3xl p-6"><div class="mb-4 flex items-center justify-between gap-2"><h2 class="text-lg font-extrabold">Danh sách chap (${chs.length})</h2>${o?`<button id="addChB2" class="btn-accent rounded-full px-4 py-2 text-xs font-bold">+ Thêm chap</button>`:''}</div>${chs.length?`<div class="divide-y" style="border-color:var(--border-soft)">${chs.map((c,i)=>{const tm=cMeta(c.type),cld=isChapOnCloud(c);return`<div class="flex flex-wrap items-center justify-between gap-3 py-3"><button type="button" data-open-ch="${esc(c.id)}" class="flex flex-1 min-w-0 items-center gap-3 text-left group"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold" style="background:var(--accent-soft);color:var(--accent-text)">${i+1}</span><div class="min-w-0"><div class="truncate text-sm font-bold group-hover:underline">${esc(c.title)}</div><div class="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-medium" style="color:var(--text-muted)"><span class="badge-accent inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold"><i data-lucide="${tm.icon}" class="h-3 w-3"></i>${tm.label}</span>${!cld?'<span class="text-rose-700 font-bold">⚠ Chưa lên mây</span>':hasLocalMediaChap(c)?'<span class="text-amber-700 font-bold">⚠ Ảnh/file chỉ trên máy</span>':'<span class="text-emerald-700 font-bold">☁️ Đám mây</span>'}${c.contentBytes>=102400||c.isChunked?`<span class="text-[10px] font-bold opacity-80">(${fmtBytes(c.contentBytes||0)}${c.isChunked?`, ${c.chunkCount} mảnh`:''})</span>`:''}<span>${fmt(c.createdAt)}</span>${c.comments?.length?`<span>${c.comments.length} bình luận</span>`:''}</div></div></button><div class="flex items-center gap-2 shrink-0"><button type="button" data-open-ch="${esc(c.id)}" class="btn-outline rounded-full px-3.5 py-1.5 text-xs">Đọc</button>${o?`<button type="button" data-edit-ch="${esc(c.id)}" class="btn-outline rounded-full px-3 py-1.5 text-xs">Sửa</button><button type="button" data-del-ch="${esc(c.id)}" class="rounded-full border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100">Xóa</button>`:''}</div></div>`}).join('')}</div>`:`<div class="rounded-2xl border-2 border-dashed p-10 text-center text-sm font-medium" style="border-color:var(--border-soft);color:var(--text-muted)">Truyện chưa có chap nào.${o?' Bấm "Đăng chap mới" để bắt đầu!':''}</div>`}</section>`;
   $('backCat').onclick=()=>{storyId=chapId=null;render()};$('favStB').onclick=()=>toggleFav(s.id);
   if($('read1B'))$('read1B').onclick=()=>{chapId=chs[0].id;render();window.scrollTo({top:0,behavior:'smooth'})};
   if(o){
@@ -498,8 +716,10 @@ function renderReader(main,s,ch){
   const chs=s.chapters||[],idx=chs.findIndex(c=>c.id===ch.id),prev=idx>0?chs[idx-1]:null,next=idx<chs.length-1?chs[idx+1]:null;
   const isTB=!ch.type||ch.type==='text'||ch.type==='docx'||(ch.type==='file'&&ch.fileKind==='text'),tm=cMeta(ch.type);
   const bgs={default:{bg:'var(--bg-surface)',fg:'var(--text-main)'},white:{bg:'#fff',fg:'#0d0d0f'},cream:{bg:'#faf3e3',fg:'#231c12'},dark:{bg:'#111114',fg:'#f5f5f7'}},cb=bgs[rBg]||bgs.default;
+  const needAsyncLoad=Boolean(!ch._unsynced&&((ch.isChunked&&ch.chunkCount>0&&!ch._loaded)||ch._needsFetch));
   let body='';
-  if(!ch.type||ch.type==='text')body=ch.contentHtml?`<div id="readerProse" class="reading-prose" style="font-size:${fSize}px;color:${cb.fg}">${ch.contentHtml}</div>`:`<div id="readerProse" class="reading-prose whitespace-pre-wrap" style="font-size:${fSize}px;color:${cb.fg}">${esc(ch.content||'')}</div>`;
+  if(needAsyncLoad)body=`<div class="py-12 text-center space-y-2"><div class="text-sm font-extrabold">⏳ Đang tải toàn bộ nội dung chap (${fmtBytes(ch.contentBytes||0)})...</div><p class="text-xs opacity-75">Chap dài được tự động chia mảnh trên đám mây để lưu vượt giới hạn 1 MB.</p></div>`;
+  else if(!ch.type||ch.type==='text')body=ch.contentHtml?`<div id="readerProse" class="reading-prose" style="font-size:${fSize}px;color:${cb.fg}">${ch.contentHtml}</div>`:`<div id="readerProse" class="reading-prose whitespace-pre-wrap" style="font-size:${fSize}px;color:${cb.fg}">${esc(ch.content||'')}</div>`;
   else if(ch.type==='docx')body=`<div class="mb-4 flex items-center gap-2 rounded-2xl border p-3 text-xs font-bold" style="border-color:var(--border-soft);background:var(--bg-page)"><i data-lucide="file-type-2" class="h-4 w-4" style="color:var(--accent)"></i>${esc(ch.fileName||'Tài liệu Word (.docx)')} — xem trực tiếp</div><div id="readerProse" class="reading-prose" style="font-size:${fSize}px;color:${cb.fg}">${ch.docxHtml||'<p>Không có nội dung hiển thị từ file Word này.</p>'}</div>`;
   else if(ch.type==='images'){const ids=ch.imageIds||[],urls=ch.imageUrls||[];body=`<div class="space-y-3">${urls.map(u=>`<img src="${esc(normalizeImgUrl(u))}" class="mx-auto w-full max-w-3xl rounded-xl shadow" alt="Trang truyện"/>`).join('')}${ids.map(id=>`<img data-mid="${esc(id)}" class="mx-auto w-full max-w-3xl rounded-xl shadow" alt="Trang truyện"/>`).join('')}${!ids.length&&!urls.length?'<p class="text-center text-sm py-8" style="color:var(--text-muted)">Chap ảnh đang trống.</p>':''}</div>`}
   else if(ch.type==='pdf')body=`<div class="space-y-3"><div class="sticky top-[112px] z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-xs shadow-sm" style="border-color:var(--border-soft);background:var(--bg-surface);color:var(--text-main)"><div class="flex items-center gap-2 min-w-0"><i data-lucide="file-text" class="h-4 w-4 shrink-0" style="color:var(--accent)"></i><span class="font-bold truncate max-w-[180px] sm:max-w-xs">${esc(ch.fileName||'Tài liệu PDF')}</span><span id="pdfStatus" class="badge-accent rounded-full px-2 py-0.5 text-[10px] font-bold whitespace-nowrap">Đang tải...</span></div><div class="flex items-center gap-1.5 flex-wrap"><button type="button" id="pdfOut" class="btn-outline flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold">−</button><span id="pdfZVal" class="min-w-[44px] text-center text-[11px] font-extrabold">100%</span><button type="button" id="pdfIn" class="btn-outline flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold">+</button><button type="button" id="pdfFit" class="btn-outline rounded-full px-2.5 py-1 text-[11px] font-bold">Vừa khung</button>${ch.pdfUrl?`<a href="${esc(ch.pdfUrl)}" target="_blank" rel="noopener" class="btn-dark inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px]"><i data-lucide="external-link" class="h-3 w-3"></i>Mở mới</a>`:''}</div></div><div id="pdfWrap" class="w-full overflow-x-auto rounded-2xl p-2 sm:p-3" style="background:rgba(0,0,0,.04);min-height:240px"><div class="py-12 text-center text-xs font-semibold" style="color:var(--text-muted)">Đang kết xuất trang PDF để đọc trực tiếp...</div></div><p id="pdfFb" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-xs font-semibold text-rose-700">Không tìm thấy file PDF này trên đám mây hoặc trên thiết bị. Chủ web hãy vào Sửa chap và tải lại file PDF lên đám mây hoặc dán link Google Drive công khai.</p></div>`;
@@ -530,8 +750,9 @@ ${isTB?`<div class="surface-card sticky top-[112px] z-20 mb-4 flex flex-wrap ite
     else if(ch.pdfMediaId)loadMedia(ch.pdfMediaId).then(d=>{if(d)mountPdf({dataUrl:d,wrap,st,fb});else{if(st)st.textContent='Không có dữ liệu';wrap.innerHTML='';fb?.classList.remove('hidden')}});
     else{if(st)st.textContent='Không có dữ liệu';wrap.innerHTML='';fb?.classList.remove('hidden')}
   }
-  $('cmtForm').onsubmit=async e=>{e.preventDefault();if(!needAuth('bình luận'))return;const txt=$('cmtInp').value.trim();if(!txt)return toast('Vui lòng nhập nội dung bình luận.');ch.comments=ch.comments||[];ch.comments.unshift({id:uid('cm'),uid:user.uid,author:user.name,photoURL:user.photoURL||'',text:txt,createdAt:new Date().toISOString()});const r=await saveChapDoc(s.id,ch,true);if(r.ok)toast('Đã gửi bình luận!','success');render()};
-  main.querySelectorAll('[data-del-cmt]').forEach(b=>b.onclick=async()=>{ch.comments=(ch.comments||[]).filter(cm=>cm.id!==b.dataset.delCmt);await saveChapDoc(s.id,ch,true);toast('Đã xóa bình luận.');render()});
+  $('cmtForm').onsubmit=async e=>{e.preventDefault();if(!needAuth('bình luận'))return;const txt=$('cmtInp').value.trim();if(!txt)return toast('Vui lòng nhập nội dung bình luận.');ch.comments=ch.comments||[];ch.comments.unshift({id:uid('cm'),uid:user.uid,author:user.name,photoURL:user.photoURL||'',text:txt,createdAt:new Date().toISOString()});const r=await saveChapComments(s.id,ch);if(r.ok)toast('Đã gửi bình luận!','success');render()};
+  main.querySelectorAll('[data-del-cmt]').forEach(b=>b.onclick=async()=>{ch.comments=(ch.comments||[]).filter(cm=>cm.id!==b.dataset.delCmt);await saveChapComments(s.id,ch);toast('Đã xóa bình luận.');render()});
+  if(needAsyncLoad){const curSid=s.id,curCid=ch.id;ensureChapLoaded(curSid,ch).then(ok=>{if(ok&&storyId===curSid&&chapId===curCid)render()})}
   hydrate(main);icons();
 }
 function openStoryModal(existing){
@@ -579,7 +800,8 @@ function openStoryModal(existing){
       }
       const res=await saveStoryDoc(target);
       if(res.ok){
-        toast(editId?'Đã cập nhật truyện lên đám mây!':'Đã tạo truyện mới trên đám mây!','success');
+        if(target.coverDataId&&!target.coverUrl)toast('Đã lưu thông tin truyện lên đám mây, NHƯNG ảnh bìa chỉ đang lưu tạm trên máy này (dễ mất khi đổi máy/xóa cache)!','warn',7500);
+        else toast(editId?'Đã cập nhật truyện lên đám mây!':'Đã tạo truyện mới trên đám mây!','success');
         closeModal();render();
       }else{
         btn.disabled=false;btn.textContent=editId?'Lưu thay đổi':'Tạo truyện';
@@ -593,8 +815,13 @@ function openStoryModal(existing){
   draw();
 }
 // CHAPTER MODAL WITH GOOGLE DOCS-STYLE EDITOR + STRICT CLOUD CHECK
-function openChapterModal(s,existing){
+async function openChapterModal(s,existing){
   if(!reqOwner(existing?'sửa chap':'đăng chap'))return;
+  if(existing&&!existing._unsynced&&((existing.isChunked&&existing.chunkCount>0&&!existing._loaded)||existing._needsFetch)){
+    toast('Đang tải toàn bộ nội dung chap để chỉnh sửa...','info',2500);
+    const ok=await ensureChapLoaded(s.id,existing);
+    if(!ok)return;
+  }
   const sid=s.id,chEditId=existing?.id||null;
   let mode=existing?.type||'text',titleVal=existing?.title||`Chap ${(s.chapters?.length||0)+1}`,richHtml=existing?.contentHtml!=null?existing.contentHtml:(existing?.content?esc(existing.content).replace(/\n/g,'<br>'):'');
   let imgItems=[];(existing?.imageUrls||[]).forEach((u,i)=>imgItems.push({url:u,path:existing?.imagePaths?.[i]||'',preview:u}));(existing?.imageIds||[]).forEach(id=>imgItems.push({id,preview:null}));
@@ -640,24 +867,36 @@ function openChapterModal(s,existing){
 </div>
 <div id="imgBar" class="hidden flex-wrap items-center gap-1.5 border-x px-3 py-1.5 text-[11px] font-bold" style="background:var(--accent-soft);border-color:var(--border-soft);color:var(--accent-text)"><span>Ảnh đang chọn:</span><button type="button" data-iw="50%" class="rounded bg-white px-2 py-0.5 border">50%</button><button type="button" data-iw="75%" class="rounded bg-white px-2 py-0.5 border">75%</button><button type="button" data-iw="100%" class="rounded bg-white px-2 py-0.5 border">100%</button><button type="button" data-ia="left" class="rounded bg-white px-2 py-0.5 border">Trái</button><button type="button" data-ia="center" class="rounded bg-white px-2 py-0.5 border">Giữa</button><button type="button" data-ia="del" class="rounded bg-rose-600 text-white px-2 py-0.5">Xóa ảnh</button></div>
 <div class="doc-wrap"><div id="richEd" contenteditable="true" class="rich-editor" data-placeholder="Gõ nội dung truyện tại đây... Mẹo: bạn có thể Copy ảnh bất kỳ rồi nhấn Ctrl+V dán thẳng vào đây!">${richHtml}</div></div>
-<p class="mt-1.5 text-[11px] font-medium" style="color:var(--text-muted)">Hỗ trợ <strong>Ctrl+V dán ảnh trực tiếp</strong>, bảng, font chữ, màu sắc — ảnh sẽ tự tải lên đám mây (Firebase Storage hoặc ImgBB).</p>
+<div id="chSizeMeter" class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold" style="color:var(--text-muted)"><span>Dung lượng chap: đang tính...</span><span>Giới hạn: <strong>20 MB / chap</strong> (tự chia mảnh nếu &gt; 700 KB)</span></div>
+<p class="mt-1 text-[11px] font-medium" style="color:var(--text-muted)">Hỗ trợ <strong>Ctrl+V dán ảnh trực tiếp</strong>, bảng, font chữ, màu sắc — ảnh sẽ tự tải lên đám mây (Firebase Storage hoặc ImgBB).</p>
 </div>`;
     }else if(mode==='images'){
       panel=`<div class="space-y-3"><div class="flex flex-wrap gap-2"><label class="btn-accent inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold"><i data-lucide="upload" class="h-3.5 w-3.5"></i>Chọn nhiều ảnh (lưu đám mây)<input id="cmFiles" type="file" accept="image/*" multiple class="hidden"/></label><div class="flex flex-1 min-w-[200px] gap-1.5"><input id="cmUrlI" placeholder="Hoặc dán link ảnh URL..." class="flex-1 rounded-full border-2 px-3.5 py-1.5 text-xs outline-none" style="border-color:var(--border-soft);background:#fff;color:#0f0d10"/><button type="button" id="addCmU" class="btn-dark rounded-full px-3.5 py-1.5 text-xs">Thêm</button></div></div>${imgItems.length?`<div class="max-h-72 overflow-y-auto space-y-2 pr-1">${imgItems.map((it,i)=>`<div class="flex items-center gap-3 rounded-2xl border p-2" style="border-color:var(--border-soft);background:var(--bg-page)"><span class="w-6 text-center text-xs font-extrabold">${i+1}</span>${it.preview?`<img src="${esc(normalizeImgUrl(it.preview))}" class="h-14 w-12 rounded-lg object-cover border"/>`:`<img data-mid="${esc(it.id)}" class="h-14 w-12 rounded-lg object-cover border"/>`}<span class="flex-1 truncate text-xs font-medium" style="color:var(--text-muted)">${it.url?'☁️ '+esc(it.url):'⚠ Chưa lên mây (sẽ mất nếu đổi máy)'}</span><div class="flex gap-1"><button type="button" data-imu="${i}" class="btn-outline rounded-lg px-2 py-1 text-xs" ${i===0?'disabled':''}>↑</button><button type="button" data-imd="${i}" class="btn-outline rounded-lg px-2 py-1 text-xs" ${i===imgItems.length-1?'disabled':''}>↓</button><button type="button" data-imr="${i}" class="rounded-lg bg-rose-100 px-2 py-1 text-xs font-bold text-rose-700">Xóa</button></div></div>`).join('')}</div>`:`<div class="rounded-2xl border-2 border-dashed p-8 text-center text-xs font-medium" style="border-color:var(--border-soft);color:var(--text-muted)">Chưa có ảnh nào được chọn.</div>`}</div>`;
     }else if(mode==='pdf'){
       panel=`<div class="space-y-3"><div class="flex flex-wrap items-center gap-2"><label class="btn-accent inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold"><i data-lucide="file-up" class="h-4 w-4"></i>Tải file PDF lên đám mây Google<input id="pdfFI" type="file" accept="application/pdf,.pdf" class="hidden"/></label>${pdfName?`<span class="badge-accent rounded-full px-3 py-1 text-xs font-bold">${pdfUrl?'☁️ ':''}${esc(pdfName)}</span>`:''}</div><div><label class="text-xs font-bold">Link file PDF công khai / Google Drive (tự điền khi tải lên đám mây)</label><input id="pdfUI" value="${esc(pdfUrl)}" placeholder="https://.../truyen.pdf hoặc link Google Drive" class="mt-1 w-full rounded-xl border-2 px-3.5 py-2.5 text-xs outline-none" style="border-color:var(--border-soft);background:#fff;color:#0f0d10"/></div><p class="text-[11px] font-medium" style="color:var(--text-muted)">Mẹo miễn phí không cần thẻ: up PDF lên <strong>Google Drive</strong> → bật <em>Bất kỳ ai có đường liên kết đều xem được</em> → dán link vào ô trên, web sẽ tự hiển thị đọc trực tiếp vĩnh viễn.</p></div>`;
     }else if(mode==='docx'){
-      panel=`<div class="space-y-3"><div class="flex flex-wrap items-center gap-2"><label class="btn-accent inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold"><i data-lucide="file-type-2" class="h-4 w-4"></i>Tải file Word (.docx)<input id="dxFI" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden"/></label>${docxName?`<span class="badge-accent rounded-full px-3 py-1 text-xs font-bold">${esc(docxName)}</span>`:''}</div><p class="text-[11px] font-medium" style="color:var(--text-muted)">Hệ thống tự chuyển Word sang HTML lưu vĩnh viễn trên Firestore (ảnh bên trong Word sẽ tự đẩy lên đám mây nếu đã bật Storage/ImgBB).</p>${docxHtml?`<div class="max-h-56 overflow-y-auto rounded-2xl border-2 p-4 reading-prose text-sm" style="border-color:var(--border-soft);background:#fff;color:#0f0d10">${docxHtml}</div>`:`<div class="rounded-2xl border-2 border-dashed p-8 text-center text-xs font-medium" style="border-color:var(--border-soft);color:var(--text-muted)">Chưa có file Word nào được tải lên.</div>`}</div>`;
+      panel=`<div class="space-y-3"><div class="flex flex-wrap items-center gap-2"><label class="btn-accent inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold"><i data-lucide="file-type-2" class="h-4 w-4"></i>Tải file Word (.docx)<input id="dxFI" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden"/></label>${docxName?`<span class="badge-accent rounded-full px-3 py-1 text-xs font-bold">${esc(docxName)}</span>`:''}</div><p class="text-[11px] font-medium" style="color:var(--text-muted)">Hệ thống tự chuyển Word sang HTML lưu vĩnh viễn trên Firestore (hỗ trợ tới <strong>20 MB/chap</strong> nhờ tự chia mảnh; ảnh bên trong Word sẽ tự đẩy lên đám mây nếu đã bật Storage/ImgBB).</p>${docxHtml?`<div class="text-[11px] font-bold" style="color:${utf8Len(docxHtml)>SINGLE_DOC_LIMIT?'#b45309':'#0f766e'}">Dung lượng Word sau chuyển đổi: ${fmtBytes(utf8Len(docxHtml))} / 20 MB ${utf8Len(docxHtml)>SINGLE_DOC_LIMIT?'(sẽ tự chia '+Math.ceil(utf8Len(docxHtml)/CHUNK_TARGET_BYTES)+' mảnh lên đám mây)':''}</div>`:''}${docxHtml?`<div class="max-h-56 overflow-y-auto rounded-2xl border-2 p-4 reading-prose text-sm" style="border-color:var(--border-soft);background:#fff;color:#0f0d10">${docxHtml}</div>`:`<div class="rounded-2xl border-2 border-dashed p-8 text-center text-xs font-medium" style="border-color:var(--border-soft);color:var(--text-muted)">Chưa có file Word nào được tải lên.</div>`}</div>`;
     }else if(mode==='gdocs'){
       panel=`<div class="space-y-3"><div><label class="text-xs font-bold">Dán đường link Google Docs / Sheets / Slides / Drive *</label><input id="gdUI" value="${esc(gdocsUrl)}" placeholder="https://docs.google.com/document/d/... hoặc https://drive.google.com/file/d/..." class="mt-1 w-full rounded-xl border-2 px-3.5 py-2.5 text-xs outline-none" style="border-color:var(--border-soft);background:#fff;color:#0f0d10"/></div><div class="rounded-2xl border p-3.5 text-xs space-y-1" style="border-color:var(--border-soft);background:var(--bg-page)"><p class="font-extrabold">Hướng dẫn để xem thẳng trên web (miễn phí 100%, không bao giờ mất):</p><p>1. Mở tài liệu Google Docs / PDF trên Drive → bấm <strong>Chia sẻ (Share)</strong>.</p><p>2. Đổi quyền thành <strong>Bất kỳ ai có đường liên kết → Người xem</strong>.</p><p>3. Copy link dán vào ô trên.</p></div></div>`;
     }else{
-      panel=`<div class="space-y-3"><div class="flex flex-wrap items-center gap-2"><label class="btn-accent inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold"><i data-lucide="upload" class="h-4 w-4"></i>Tải tệp bất kỳ lên đám mây<input id="afFI" type="file" class="hidden"/></label>${fileName?`<span class="badge-accent rounded-full px-3 py-1 text-xs font-bold">${fileUrl?'☁️ ':''}${esc(fileName)}</span>`:''}</div><div><label class="text-xs font-bold">Hoặc dán link công khai / Google Drive của tệp</label><input id="afUI" value="${esc(fileUrl)}" placeholder="https://... (PDF, Word, PPT, TXT, MP3, MP4, Drive...)" class="mt-1 w-full rounded-xl border-2 px-3.5 py-2.5 text-xs outline-none" style="border-color:var(--border-soft);background:#fff;color:#0f0d10"/></div></div>`;
+      panel=`<div class="space-y-3"><div class="flex flex-wrap items-center gap-2"><label class="btn-accent inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold"><i data-lucide="upload" class="h-4 w-4"></i>Tải tệp bất kỳ lên đám mây<input id="afFI" type="file" class="hidden"/></label>${fileName?`<span class="badge-accent rounded-full px-3 py-1 text-xs font-bold">${fileUrl?'☁️ ':''}${esc(fileName)}${fileText?' ('+fmtBytes(utf8Len(fileText))+')':''}</span>`:''}</div><div><label class="text-xs font-bold">Hoặc dán link công khai / Google Drive của tệp</label><input id="afUI" value="${esc(fileUrl)}" placeholder="https://... (PDF, Word, PPT, TXT, MP3, MP4, Drive...)" class="mt-1 w-full rounded-xl border-2 px-3.5 py-2.5 text-xs outline-none" style="border-color:var(--border-soft);background:#fff;color:#0f0d10"/></div></div>`;
     }
     openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="text-lg font-extrabold">${chEditId?'Chỉnh sửa chap':'Đăng chap mới'} — ${esc(s.title)}</h3><button id="chClose" class="btn-outline rounded-full p-2"><i data-lucide="x" class="h-4 w-4"></i></button></div><div><label class="text-xs font-bold">Tên chap *</label><input id="chT" value="${esc(titleVal)}" placeholder="Ví dụ: Chương 1: Khởi đầu" class="mt-1 w-full rounded-xl border-2 px-3.5 py-2.5 text-sm font-semibold outline-none" style="border-color:var(--border-soft);background:#fff;color:#0f0d10"/></div><div><div class="text-xs font-bold mb-2">Chọn phương án đăng truyện:</div><div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">${MODES.map(m=>`<button type="button" data-chm="${m.id}" class="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-2 text-[11px] font-bold transition" style="${mode===m.id?'background:var(--accent);color:#fff;border-color:var(--accent)':'background:#fff;color:var(--text-main);border-color:var(--border-soft)'}"><i data-lucide="${m.icon}" class="h-4 w-4"></i><span class="text-center leading-tight">${m.label}</span></button>`).join('')}</div></div><div>${panel}</div><p id="chErr" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700"></p><div class="flex justify-end gap-2 pt-2 border-t" style="border-color:var(--border-soft)"><button id="chCancel" class="btn-outline rounded-full px-4 py-2 text-xs">Hủy</button><button id="chSave" class="btn-accent rounded-full px-6 py-2 text-xs font-bold">${chEditId?'Lưu chap':'Đăng chap'}</button></div></div>`,'max-w-4xl',{lockBackdrop:true});
     $('chClose').onclick=$('chCancel').onclick=closeModal;
     $('modalCard').querySelectorAll('[data-chm]').forEach(b=>b.onclick=()=>{capture();mode=b.dataset.chm;draw()});
     if(mode==='text'){
-      const ed=$('richEd'),ib=$('imgBar');
+      const ed=$('richEd'),ib=$('imgBar'),meter=$('chSizeMeter');
+      let mTimer=null;
+      const updMeter=()=>{
+        if(!meter||!ed)return;
+        const b=utf8Len(ed.innerHTML),isCh=b>SINGLE_DOC_LIMIT,hasImg=hasInlineDataImg(ed.innerHTML);
+        const col=b>MAX_CHAP_BYTES?'#be123c':isCh?'#b45309':'#0f766e';
+        const modeTxt=b>MAX_CHAP_BYTES?'VƯỢT 20 MB — hãy tách chap!':isCh?`tự chia ${Math.ceil(b/CHUNK_TARGET_BYTES)} mảnh`:'lưu trực tiếp';
+        meter.innerHTML=`<span style="color:${col}">Dung lượng chap: <strong>${fmtBytes(b)}</strong> / 20 MB (${modeTxt})${hasImg?' • ⚠ Có ảnh nhúng trực tiếp (tốn gói 1 GB Firebase)':''}</span><span>Tự chia mảnh khi &gt; 700 KB</span>`;
+      };
+      updMeter();
+      ed.addEventListener('input',()=>{clearTimeout(mTimer);mTimer=setTimeout(updMeter,220)});
+      ed.addEventListener('blur',updMeter);
       const applyPxSize=px=>{
         ed.focus();const sel=window.getSelection();if(!sel.rangeCount)return;
         if(sel.isCollapsed){document.execCommand('insertHTML',false,`<span style="font-size:${px}px">&#8203;</span>`);return}
@@ -671,11 +910,11 @@ function openChapterModal(s,existing){
           const up=await uploadCloudImage(comp,'edimg','jpg');src=up.url;
           toast(`Đã chèn ảnh lên đám mây (${up.provider==='imgbb'?'ImgBB':'Firebase'})!`,'success');
         }catch(err){
-          const warnMsg='KHÔNG tải được ảnh lên đám mây ('+explainFbErr(err)+'). Ảnh nhúng trực tiếp dễ vượt giới hạn 1MB khiến không lưu được chap! Hãy bật Storage hoặc thêm ImgBB API miễn phí trong Cài đặt → Đám mây & Ảnh.';
-          toast(warnMsg,'error',8000);
-          if(!confirm('Ảnh chưa tải được lên đám mây. Bạn có muốn chèn tạm ảnh dung lượng nhỏ (dễ gây lỗi lưu chap nếu > 1MB)?'))return;
+          const warnMsg='KHÔNG tải được ảnh lên đám mây ('+explainFbErr(err)+'). Ảnh nhúng trực tiếp vẫn lưu được tới 20 MB/chap nhờ chia mảnh, NHƯNG sẽ rất nhanh đầy gói miễn phí 1 GB của Firebase! Nên bật Storage hoặc thêm ImgBB API miễn phí trong Cài đặt → Đám mây & Ảnh.';
+          toast(warnMsg,'warn',8000);
+          if(!confirm('Ảnh chưa tải được lên kho ảnh đám mây (Storage/ImgBB). Bạn có muốn chèn tạm ảnh trực tiếp vào bài (tốn dung lượng Firestore 1 GB)?'))return;
         }
-        ed.focus();document.execCommand('insertHTML',false,`<img src="${src}" alt="Ảnh minh họa"/><p><br></p>`);richHtml=ed.innerHTML;
+        ed.focus();document.execCommand('insertHTML',false,`<img src="${src}" alt="Ảnh minh họa"/><p><br></p>`);richHtml=ed.innerHTML;updMeter();
       };
       $('modalCard').querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{ed.focus();document.execCommand(b.dataset.cmd,false,null)});
       $('edBlk').onchange=e=>{ed.focus();document.execCommand('formatBlock',false,e.target.value==='p'?'<p>':`<${e.target.value}>`)};
@@ -692,8 +931,8 @@ function openChapterModal(s,existing){
         if(h&&/src=["']data:image\//i.test(h)){
           e.preventDefault();
           const tmp=document.createElement('div');tmp.innerHTML=h;
-          for(const im of tmp.querySelectorAll('img')){if(/^data:image\//i.test(im.src)){try{const comp=await compressDataUrl(im.src,1100,.84);const up=await uploadCloudImage(comp,'edimg','jpg');im.src=up.url}catch{toast('Một ảnh dán vào chưa tải được lên đám mây — dễ vượt 1MB!','warn',6000)}}}
-          ed.focus();document.execCommand('insertHTML',false,tmp.innerHTML);richHtml=ed.innerHTML;
+          for(const im of tmp.querySelectorAll('img')){if(/^data:image\//i.test(im.src)){try{const comp=await compressDataUrl(im.src,1100,.84);const up=await uploadCloudImage(comp,'edimg','jpg');im.src=up.url}catch{toast('Một ảnh dán vào chưa tải lên kho ảnh (ImgBB/Storage) — lưu trực tiếp sẽ tốn gói 1 GB Firebase!','warn',6500)}}}
+          ed.focus();document.execCommand('insertHTML',false,tmp.innerHTML);richHtml=ed.innerHTML;updMeter();
         }
       });
       ed.addEventListener('click',e=>{
@@ -741,7 +980,10 @@ function openChapterModal(s,existing){
       $('pdfFI').onchange=async e=>{
         const f=e.target.files?.[0];if(!f)return;toast('Đang tải file PDF lên đám mây Google...');
         try{const up=await uploadCloudFile(f,'pdfs',f.name);pdfUrl=up.url;pdfPath=up.path;pdfMediaId=null;pdfName=f.name;toast('Đã lưu file PDF vĩnh viễn trên đám mây Google!','success')}
-        catch(err){const du=await toDataURL(f),id=uid('pdf');await saveMedia(id,du);pdfMediaId=id;pdfUrl='';pdfName=f.name;toast('CHƯA lưu PDF lên đám mây! '+explainFbErr(err)+' (Gợi ý: up lên Google Drive rồi dán link chia sẻ).','error',8500)}
+        catch(err){
+          if(f.size>15*1024*1024){toast('PDF quá nặng ('+fmtBytes(f.size)+') và không có Firebase Storage. Hãy up PDF lên Google Drive miễn phí rồi dán link chia sẻ!','error',9000);return}
+          const du=await toDataURL(f),id=uid('pdf');await saveMedia(id,du);pdfMediaId=id;pdfUrl='';pdfName=f.name;toast('CHƯA lưu PDF lên đám mây! '+explainFbErr(err)+' (Gợi ý: up lên Google Drive rồi dán link chia sẻ).','error',8500)
+        }
         capture();draw();
       };
     }else if(mode==='docx'){
@@ -765,8 +1007,14 @@ function openChapterModal(s,existing){
     }else if(mode==='file'){
       $('afFI').onchange=async e=>{
         const f=e.target.files?.[0];if(!f)return;const ext=getExt(f.name),mime=f.type||'';capture();
-        if(ext==='html'||ext==='htm'){fileText=await f.text();fileName=f.name;fileKind='html';fileUrl='';fileMediaId=null;toast('Đã nạp trang HTML!','success');draw();return}
-        if(isTextExt(f.name,mime)){fileText=await f.text();fileName=f.name;fileKind='text';fileUrl='';fileMediaId=null;toast('Đã nạp tệp văn bản!','success');draw();return}
+        if(ext==='html'||ext==='htm'){
+          if(f.size>MAX_CHAP_BYTES)return toast('File HTML quá lớn ('+fmtBytes(f.size)+' > 20 MB). Hãy tách file!','error',7000);
+          fileText=await f.text();fileName=f.name;fileKind='html';fileUrl='';fileMediaId=null;toast('Đã nạp trang HTML ('+fmtBytes(f.size)+')!','success');draw();return
+        }
+        if(isTextExt(f.name,mime)){
+          if(f.size>MAX_CHAP_BYTES)return toast('File văn bản quá lớn ('+fmtBytes(f.size)+' > 20 MB). Hãy tách file!','error',7000);
+          fileText=await f.text();fileName=f.name;fileKind='text';fileUrl='';fileMediaId=null;toast('Đã nạp tệp văn bản ('+fmtBytes(f.size)+')!','success');draw();return
+        }
         toast('Đang tải tệp lên đám mây Google...');
         try{const up=await uploadCloudFile(f,'files',f.name);fileUrl=up.url;filePath=up.path;fileMediaId=null;fileName=f.name;fileKind=/^audio\//i.test(mime)||['mp3','wav','ogg','m4a'].includes(ext)?'audio':/^video\//i.test(mime)||['mp4','webm','mov'].includes(ext)?'video':'url';toast('Đã lưu tệp lên đám mây Google!','success')}
         catch(err){const du=await toDataURL(f),id=uid('fil');await saveMedia(id,du);fileMediaId=id;fileUrl='';fileName=f.name;fileKind='other';toast('CHƯA lưu tệp lên đám mây! '+explainFbErr(err),'error',8000)}
@@ -778,6 +1026,7 @@ function openChapterModal(s,existing){
       const liveStory=getStory(sid)||s;
       const liveChap=chEditId?getChap(liveStory,chEditId):null;
       const chData={id:chEditId||uid('ch'),title:t,type:mode,createdAt:liveChap?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),comments:liveChap?.comments||[]};
+      if(liveChap?.isChunked&&liveChap?.chunkCount>0){chData.isChunked=true;chData.chunkCount=liveChap.chunkCount;chData.chunkVersion=liveChap.chunkVersion||'';chData.chunkField=liveChap.chunkField||''}
       if(mode==='text'){chData.contentHtml=richHtml;chData.content=''}
       else if(mode==='images'){if(!imgItems.length)return toast('Hãy tải lên hoặc thêm ít nhất 1 ảnh.','error');chData.imageUrls=imgItems.filter(x=>x.url).map(x=>x.url);chData.imagePaths=imgItems.filter(x=>x.url).map(x=>x.path||'');chData.imageIds=imgItems.filter(x=>x.id).map(x=>x.id)}
       else if(mode==='pdf'){if(!pdfMediaId&&!pdfUrl)return toast('Hãy tải file PDF lên hoặc dán link PDF.','error');chData.pdfMediaId=pdfMediaId;chData.pdfUrl=pdfUrl;chData.pdfPath=pdfPath;chData.fileName=pdfName||'chap.pdf'}
@@ -789,10 +1038,12 @@ function openChapterModal(s,existing){
       const oldIdx=liveStory.chapters.findIndex(c=>c.id===chData.id);
       if(oldIdx>=0)liveStory.chapters[oldIdx]=chData;else liveStory.chapters.push(chData);
       liveStory.updatedAt=new Date().toISOString();
-      const rc=await saveChapDoc(liveStory.id,chData);
+      const rc=await saveChapDoc(liveStory.id,chData,(done,tot)=>{btn.textContent=`Đang lưu mảnh ${done}/${tot}...`});
       const rs=await saveStoryDoc(liveStory);
       if(rc.ok&&rs.ok){
-        toast(chEditId?'Đã cập nhật chap lên đám mây!':'Đã đăng chap mới lên đám mây!','success');
+        const chunkMsg=rc.chunked?` (${fmtBytes(rc.totalBytes)}, chia ${rc.chunkCount} mảnh)`:'';
+        if(hasLocalMediaChap(chData))toast(`Đã lưu chữ lên đám mây${chunkMsg}, NHƯNG ảnh/file đính kèm chỉ đang lưu tạm trên máy này!`,'warn',7500);
+        else toast((chEditId?'Đã cập nhật chap lên đám mây':'Đã đăng chap mới lên đám mây')+chunkMsg+'!','success',5000);
         closeModal();render();
       }else{
         btn.disabled=false;btn.textContent=chEditId?'Lưu chap':'Đăng chap';
@@ -812,7 +1063,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
       return request.auth != null &&
-        request.auth.token.email == 'ngochaqc454@gmail.com';
+        request.auth.token.email == 'ngochaqc454@gmail.com' &&
+        request.auth.token.email_verified == true;
     }
     match /pearlseato/{docId} {
       allow read: if true;
@@ -828,6 +1080,10 @@ service cloud.firestore {
           (request.auth != null &&
            request.resource.data.diff(resource.data)
              .affectedKeys().hasOnly(['comments', 'updatedAt']));
+        match /chunks/{chunkId} {
+          allow read: if true;
+          allow write: if isOwner();
+        }
       }
     }
     match /users/{userId}/data/{docId} {
@@ -867,10 +1123,10 @@ ${diagLog?`<div class="mt-2 rounded-xl border bg-white p-3 whitespace-pre-wrap l
 </div>
 <details class="rounded-2xl border p-3.5 text-xs space-y-2" style="border-color:var(--border-soft)">
 <summary class="font-extrabold cursor-pointer">3. Xem Firestore Rules &amp; Storage Rules chuẩn để dán vào Firebase Console</summary>
-<p class="mt-2 font-bold">Firestore Database → Rules → Publish:</p>
+<p class="mt-2 font-bold">Firestore Database → Règles (Rules) → Publier (Publish):</p>
 <div class="code-box">${esc(FIRESTORE_RULES)}</div>
 <button type="button" id="cpFsRules" class="btn-outline rounded-full px-3 py-1 text-[11px] mt-1">Copy Firestore Rules</button>
-<p class="mt-3 font-bold">Storage → Rules → Publish (nếu đã bật Storage):</p>
+<p class="mt-3 font-bold">Storage → Règles (Rules) → Publier (nếu đã bật Storage):</p>
 <div class="code-box">${esc(STORAGE_RULES)}</div>
 <button type="button" id="cpStRules" class="btn-outline rounded-full px-3 py-1 text-[11px] mt-1">Copy Storage Rules</button>
 </details>
@@ -896,24 +1152,36 @@ ${diagLog?`<div class="mt-2 rounded-xl border bg-white p-3 whitespace-pre-wrap l
         lines.push(`• Tên miền đang chạy: ${location.hostname||'(local/sandbox)'}`);
         try{await setDoc(doc(fbDb,'pearlseato','_healthcheck'),{ok:true,at:new Date().toISOString()});lines.push('✅ Firestore (lưu truyện/chap/chữ): GHI THÀNH CÔNG — vĩnh viễn!')}
         catch(e){lines.push('❌ Firestore LỖI: '+explainFbErr(e))}
+        try{const cr=doc(fbDb,COL,'_diag','chapters','_diag','chunks','_ping');await setDoc(cr,{idx:0,version:'ping',data:'ok'});await deleteDoc(cr);lines.push('✅ Chia mảnh chap dài (tới 20 MB/chap): ĐÃ SẴN SÀNG!')}
+        catch(e){lines.push('⚠ Chia mảnh chap > 700 KB CHƯA bật: Hãy dán Firestore Rules mới ở mục 3 bên dưới vào Firebase → Firestore Database → Règles → Publier!')}
         try{const p=`pearlsealife/_test/ping_${Date.now()}.txt`;const r=sRef(fbSt,p);await uploadBytes(r,new Blob(['ok'],{type:'text/plain'}));await deleteObject(r);lines.push('✅ Firebase Storage (lưu ảnh/PDF): HOẠT ĐỘNG TỐT!')}
         catch(e){lines.push('❌ Firebase Storage LỖI: '+explainFbErr(e))}
         lines.push(imgbbApiKey?'✅ ImgBB dự phòng: Đã điền API key.':'ℹ ImgBB dự phòng: Chưa điền (tùy chọn miễn phí nếu Storage lỗi).');
         const uns=state.stories.filter(s=>s._unsynced||(s.chapters||[]).some(c=>c._unsynced)).length;
-        lines.push(`• Số truyện hiện có: ${state.stories.length} (chưa lên mây: ${uns})`);
+        const lm=state.stories.filter(hasLocalMediaStory).length;
+        lines.push(`• Số truyện hiện có: ${state.stories.length} (chưa lên mây: ${uns} • ảnh/file cục bộ: ${lm})`);
         diagLog=lines.map(esc).join('\n');draw();
       };
       $('syncAllB').onclick=async()=>{
         let ok=0,err=0;
+        await restoreUnsyncedDrafts();
         await saveSiteMeta();
         for(const s of state.stories){
           const rs=await saveStoryDoc(s);if(rs.ok)ok++;else err++;
-          for(const ch of(s.chapters||[])){const rc=await saveChapDoc(s.id,ch);if(!rc.ok)err++}
+          for(const ch of(s.chapters||[])){
+            if(!ch._unsynced&&((ch.isChunked&&!ch._loaded)||ch._needsFetch))continue;
+            const rc=await saveChapDoc(s.id,ch);if(!rc.ok)err++;
+          }
         }
         toast(`Đồng bộ xong: ${ok} truyện OK`+(err?`, ${err} lỗi!`:'!'),err?'error':'success');render();draw();
       };
     }else{
-      $('bkE').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download=`pearlsealife-backup-${new Date().toISOString().slice(0,10)}.json`;a.click()};
+      $('bkE').onclick=async()=>{
+        toast('Đang gom đầy đủ nội dung các chap để tạo file sao lưu...','info',3000);
+        for(const st of state.stories){for(const ch of(st.chapters||[])){if(!ch._unsynced&&((ch.isChunked&&!ch._loaded)||ch._needsFetch))await ensureChapLoaded(st.id,ch)}}
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download=`pearlsealife-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();
+        toast('Đã tải xuống file sao lưu đầy đủ!','success');
+      };
       $('bkI').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const p=JSON.parse(await f.text()),d=defState();state={...d,...p,site:{...d.site,...(p.site||{})}};await saveSiteMeta();let err=0;for(const st of(state.stories||[])){const rs=await saveStoryDoc(st);if(!rs.ok)err++;for(const ch of(st.chapters||[])){const rc=await saveChapDoc(st.id,ch);if(!rc.ok)err++}}toast(err?`Đã khôi phục nhưng có ${err} lỗi đám mây!`:'Đã khôi phục và đồng bộ lên đám mây!','success');closeModal();render()}catch{toast('File sao lưu không hợp lệ.','error')}};
     }
   };
@@ -944,6 +1212,7 @@ async function boot(){
   loadLocal();applyTheme();initEvents();
   if(unlocked()){$('passGate').classList.add('hidden');$('appShell').classList.remove('hidden')}else{$('passGate').classList.remove('hidden');$('appShell').classList.add('hidden')}
   icons();render();
+  await restoreUnsyncedDrafts();
   let firstAuth=true;
   onAuthStateChanged(fbAuth,async u=>{
     user=u?{uid:u.uid,name:u.displayName||u.email,email:u.email,photoURL:u.photoURL||''}:null;
